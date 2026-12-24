@@ -1,12 +1,15 @@
 # Post-Quantum Encryption Upgrader
 
-Find files protected by quantum-vulnerable encryption, rank them by risk, and upgrade them.
+Find files protected by quantum-vulnerable RSA encryption, rank them by risk, and upgrade them to quantum-safe ML-KEM encryption.
 
 > Status: in development. This is a learning project that uses fake data and test keys. Do not use it to protect real data.
 
 ## Why
 
-A large enough quantum computer could break RSA. Attackers can copy encrypted data today and decrypt it later, so long-lived sensitive data should move first.
+- **A large enough quantum computer could break RSA.** Its security relies on the difficulty of factoring huge numbers, which a classical computer cannot solve in a feasible amount of time. However, Shor's algorithm solves the factoring problem quickly on a quantum computer. 
+- **ML-KEM is the replacement.** It is a NIST-standardized key encapsulation mechanism based on module lattices which has no known efficient quantum attack.
+- **Waiting is risky.** Attackers can copy encrypted data today and decrypt it later, so long-lived sensitive data should move first.
+
 
 ## How it works
 
@@ -21,7 +24,8 @@ Before:  file key <- wrapped by RSA-OAEP
 After:   file key <- wrapped by a key derived from ML-KEM-768
 ```
 
-The encrypted file itself does not change.
+The encrypted file itself does not change. 
+ML-KEM creates a shared secret, which is used to encrypt the file key.
 
 ## Stack
 
