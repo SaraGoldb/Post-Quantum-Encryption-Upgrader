@@ -27,6 +27,9 @@ After:   file key <- wrapped by a key derived from ML-KEM-768
 The encrypted file itself does not change. 
 ML-KEM creates a shared secret, which is used to encrypt the file key.
 
+## Schema
+![Database schema](schema.jpeg)
+
 ## Stack
 
 - Python, `cryptography` 48 or newer

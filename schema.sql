@@ -1,24 +1,60 @@
-create table files (
-  id bigint generated always as identity primary key,
-  file_name text not null,
-  file_type text not null,
-  file_size int,
-  created_at timestamptz default now() not null,
-  dept text,
-  sensitivity int default 0 check (sensitivity between 0 and 5) not null,
-  keep_until date default (current_date + interval '10 years') not null,
-  encryption_type text not null check (encryption_type in ('RSA', 'ML-KEM')),
-  key_size int,
-  upgraded_at timestamptz default null,
-  shared_externally boolean not null,
-  customer_count int,
-  contains_ssn boolean not null,
-  contains_cc boolean not null,
-  contains_bday boolean not null,
-  contains_bank_account_num boolean not null,
-  contains_govt_id boolean not null,
-  contains_biometric boolean not null
+-- One row for each team at the bank
+-- e.g. loan, tax
+create table departments (
+  name text primary key
 );
 
--- block access through Supabase's public web address
+-- One row for each type of file, and the team that owns it
+-- e.g. mortgage -> loan, W9 -> tax
+create table file_types (
+  name text primary key,
+  -- must match a name in departments
+  department text not null references departments(name)
+);
+
+-- Things that make a file riskier, and how many risk points it has
+-- e.g. ssn, cc, shared_externally
+create table risk_factors (
+  name text primary key,
+  -- how much risk it adds, from 0 to 5
+  points int not null check (points between 0 and 5)
+);
+
+-- One row for each file
+create table files (
+  -- a unique number, filled in automatically
+  id bigint generated always as identity primary key,
+  file_name text not null,
+  -- must match a name in file_types
+  file_type text not null references file_types(name),
+  -- size in bytes
+  file_size bigint,
+  created_at timestamptz not null default now(),
+  -- how many customers a leak would affect
+  customer_count int not null default 0 check (customer_count >= 0),
+  -- the file must stay secret until this date
+  keep_until date not null default (current_date + interval '10 years'),
+  -- only these two spellings are allowed
+  encryption_type text not null check (encryption_type in ('RSA', 'ML-KEM')),
+  key_size int,
+  -- empty means not upgraded yet
+  upgraded_at timestamptz
+);
+
+-- One row for each risk factor found in each file
+-- e.g. file_id 1 -> ssn, file_id 1 -> cc, file_id 2 -> govt_id
+create table file_risk_factors (
+  -- must match an id in files; deleting a file deletes its rows here
+  file_id bigint not null references files(id) on delete cascade,
+  -- must match a name in risk_factors
+  risk_factor text not null references risk_factors(name),
+  -- stops the same pair being added twice
+  primary key (file_id, risk_factor)
+);
+
+-- Block access through Supabase's public web address
+alter table departments enable row level security;
+alter table file_types enable row level security;
+alter table risk_factors enable row level security;
 alter table files enable row level security;
+alter table file_risk_factors enable row level security;
