@@ -26,4 +26,4 @@ where f.encryption_type = 'RSA'
 group by f.id
 -- highest score first, break ties with latest keep_until date
 order by risk_score desc, f.keep_until desc
-limit 10;
+limit %(limit)s;

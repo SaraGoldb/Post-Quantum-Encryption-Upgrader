@@ -86,16 +86,16 @@ The ranking will also use how many customers a file covers and how long it must 
 - [x] Design the database (`schema.sql`)
 - [x] Add departments, file types and risk factors (`seed.sql`)
 - [x] Generate thousands of fake files
-- [ ] Rank files by risk with SQL
-- [ ] Track upgrade progress with SQL
-- [ ] Build the API
+- [x] Rank files by risk with SQL
+- [x] Track upgrade progress with SQL
+- [~] Build the API
 - [ ] Add Docker and tests
 
 
 ## Planned endpoints
 
 - `GET /files`: list the inventory
-- `GET /risks`: files ranked by risk
+- `GET /riskiest-files`: files most in need of an upgrade, highest risk first (10 by default)
 - `POST /files/{id}/upgrade`: rewrap one file key
 - `GET /audit`: upgrade history
 

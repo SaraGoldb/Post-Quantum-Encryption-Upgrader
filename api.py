@@ -25,3 +25,12 @@ def get_progress():
     # connect, run the query, and return every row
     with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as conn:
         return conn.execute(query).fetchall()
+
+# run this function when someone visits /riskiest-files
+@app.get("/riskiest-files")
+def get_riskiest_files(limit: int = 10):
+    # read the SQL from the file
+    query = Path("rank_files.sql").read_text()
+    # connect, run the query, and return every row
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as conn:
+        return conn.execute(query, {"limit": limit}).fetchall()
