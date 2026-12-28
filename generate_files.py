@@ -1,0 +1,75 @@
+from datetime import datetime, timedelta, timezone
+from random import choice, randint
+# get our list of file types, with its years to keep and risk factors
+from file_types import FILE_TYPES
+
+# file types that affect many customers or employees
+BULK_TYPES = ["payroll", "database_backup", "mailing_list", "audit_report", "access_log"]
+
+
+def make_fake_file():
+    # pick a random file type, such as "mortgage"
+    file_type = choice(list(FILE_TYPES))
+
+    # add a random number from 10000 to 99999 with file_type to create a name,
+    # such as "mortgage_48213.pdf"
+    file_name = f'{file_type}_{randint(10000, 99999)}.pdf'
+
+    # a random size in bytes from 50 KB to 5 MB
+    file_size = randint(50000, 5000000)
+
+    # a random date within the last 10 years
+    now = datetime.now(timezone.utc)
+    days_ago = randint(0, 365*10)
+    created_at = now - timedelta(days=days_ago)
+
+    # bulk files cover 100 to 10,000 people, the rest cover only 1 or 2
+    if file_type in BULK_TYPES:
+        customer_count = randint(100, 10000)
+    else:
+        customer_count = randint(1, 2)
+
+    # how long it must stay secret depends on the file type
+    # add 'years' to the date it was created
+    years = FILE_TYPES[file_type]['years']
+    keep_until = created_at + timedelta(days=365*years)
+
+    # about 80% RSA and 20% ML-KEM, since the bank has only started upgrading
+    encryption_type = choice(['RSA']*8 + ['ML-KEM']*2)
+
+    if encryption_type == 'ML-KEM':
+        # ML-KEM768 public key is 768 numbers × 12 bits + 256 bits = 9,472 bits
+        key_size = 9472
+        # ML-KEM only became an official standard in August 2024
+        # so the upgrade date shouldn't be earlier than a year ago, 
+        # and never earlier than the created date
+        upgraded_at = now - timedelta(days=randint(0, min(days_ago, 365)))
+    else:
+        # common RSA key sizes in bits
+        key_size = choice([1024, 2048, 3072, 4096])
+        # None means not upgraded yet
+        upgraded_at = None
+
+    # copy the usual risk factors for this type of file
+    risk_factors = list(FILE_TYPES[file_type]["risks"])
+    # about 30% of files are also shared outside the bank
+    if randint(1, 10) <= 3:
+        risk_factors.append("shared_externally")
+
+    # the row for the files table, and the file's risk factors
+    return {"file_name": file_name, "file_type": file_type, "file_size": file_size, 
+            "encryption_type": encryption_type, "created_at": created_at, 
+            "customer_count": customer_count, "keep_until": keep_until, 
+            "key_size": key_size, "upgraded_at": upgraded_at}, risk_factors
+
+
+# make 5 files and print them
+for i in range(5):
+    print("FILE", i+1)
+    file, risk = make_fake_file()
+    for col, val in file.items():
+        # :<18 pads the name with spaces to 18 characters
+        print(f"{col:<18}{val}")
+    # join turns the list into text, such as "ssn, bday"
+    print(f"{'risk_factors':<18}{', '.join(risk)}")
+    print()

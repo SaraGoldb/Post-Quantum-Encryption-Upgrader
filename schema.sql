@@ -36,6 +36,8 @@ create table files (
   keep_until date not null default (current_date + interval '10 years'),
   -- only these two spellings are allowed
   encryption_type text not null check (encryption_type in ('RSA', 'ML-KEM')),
+  -- public key size in bits; only compare sizes within the same encryption type
+  -- NOTE: ML-KEM is not safer because of key size, but because of the underlying math
   key_size int,
   -- empty means not upgraded yet
   upgraded_at timestamptz
