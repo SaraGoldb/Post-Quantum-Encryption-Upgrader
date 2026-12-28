@@ -85,7 +85,7 @@ The ranking will also use how many customers a file covers and how long it must 
 - [x] Encrypt with AES, and protect the key with RSA and ML-KEM (`crypto_test.py`)
 - [x] Design the database (`schema.sql`)
 - [x] Add departments, file types and risk factors (`seed.sql`)
-- [ ] Generate thousands of fake files
+- [x] Generate thousands of fake files
 - [ ] Rank files by risk with SQL
 - [ ] Track upgrade progress with SQL
 - [ ] Build the API
