@@ -1,4 +1,4 @@
-# AES-GCM encryption test
+"""Demo: protect a message with AES, and its key with RSA and ML-KEM."""
 
 # access computer's secure random generator
 import os
@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
 ##  AES Key Generation  ##
 ##########################
 
-# generate a random secret key. 256 bits is the quantum-safe size.
+# generate a random secret key; 256 bits is the quantum-safe size.
 key = AESGCM.generate_key(bit_length=256)
 # generate 12 random bytes to mix in with the secret key
 # so that encrypting the same message twice gives different results
@@ -78,21 +78,21 @@ mlkem_private_key = MLKEM768PrivateKey.generate()
 mlkem_public_key = mlkem_private_key.public_key()
 
 # sender uses the public key to encapsulate a new random secret key, plus a sealed copy to send
-shared_secret_key, encapsulated_secret_key = mlkem_public_key.encapsulate()
+shared_secret, encapsulated_secret = mlkem_public_key.encapsulate()
 # receiver decapsulates the sealed copy with the private key to get the shared secret key
-recovered_secret_key = mlkem_private_key.decapsulate(encapsulated_secret_key)
+recovered_secret = mlkem_private_key.decapsulate(encapsulated_secret)
 
 # check that both sides have the same secret key, should print True
-print("MLKEM secret keys match:", shared_secret_key == recovered_secret_key)
+print("MLKEM secret keys match:", shared_secret == recovered_secret)
 
 # sender makes a new nonce and encrypts the message with the shared secret key
 mlkem_nonce = os.urandom(12)
-sender_aes = AESGCM(shared_secret_key)
+sender_aes = AESGCM(shared_secret)
 MLKEM_encrypted_msg = sender_aes.encrypt(mlkem_nonce, msg, None)
 print("MLKEM Encrypted message:", MLKEM_encrypted_msg)
 
 # receiver decrypts the message with the recovered secret key
-receiver_aes = AESGCM(recovered_secret_key)
+receiver_aes = AESGCM(recovered_secret)
 MLKEM_decrypted_msg = receiver_aes.decrypt(mlkem_nonce, MLKEM_encrypted_msg, None)
 print("MLKEM Decrypted message:", MLKEM_decrypted_msg)
 

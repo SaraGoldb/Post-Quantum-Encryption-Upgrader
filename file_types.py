@@ -1,4 +1,5 @@
-# What each type of file is usually like
+"""What each type of bank file is usually like."""
+
 # years: how long it must stay secret (0 means it's already public)
 # customers: the fewest and most people one file covers (employees count too)
 # risks: which risk factors it contains

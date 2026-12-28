@@ -1,3 +1,5 @@
+"""The API: ranks files by risk and tracks upgrade progress."""
+
 # lets us read settings, such as the database address
 import os
 # lets us open files, such as progress.sql

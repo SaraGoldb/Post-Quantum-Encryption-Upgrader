@@ -1,3 +1,5 @@
+"""Delete the old fake files and load 5,000 new ones into the database."""
+
 # lets us read settings, such as the database address
 import os
 # talks to PostgreSQL
@@ -15,9 +17,9 @@ FILE_COUNT = 5000
 # "returning id" gives back the id PostgreSQL made for the new file
 INSERT_FILE = """
     insert into files (file_name, file_type, file_size, created_at, customer_count,
-                       keep_until, encryption_type, key_size, upgraded_at)
+                       keep_until, encryption_type, key_size, encrypted_key, encapsulated_secret, upgraded_at)
     values (%(file_name)s, %(file_type)s, %(file_size)s, %(created_at)s, %(customer_count)s,
-            %(keep_until)s, %(encryption_type)s, %(key_size)s, %(upgraded_at)s)
+            %(keep_until)s, %(encryption_type)s, %(key_size)s, %(encrypted_key)s, %(encapsulated_secret)s, %(upgraded_at)s)
     returning id
 """
 

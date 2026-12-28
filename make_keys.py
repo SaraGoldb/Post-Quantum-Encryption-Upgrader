@@ -1,0 +1,38 @@
+"""Make the bank's RSA and ML-KEM private keys and save them in the keys folder. Run once."""
+
+# lets us make folders and files
+from pathlib import Path
+# turns keys into text we can save
+from cryptography.hazmat.primitives import serialization
+# makes the RSA and ML-KEM keys
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
+
+# where the keys are saved
+KEYS_FOLDER = Path("keys")
+
+
+def save_key(private_key, name):
+    # turn the key into PEM text; a real bank would also lock it with a password
+    pem = private_key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+    # save it, such as keys/rsa_2048.pem
+    (KEYS_FOLDER / f"{name}.pem").write_bytes(pem)
+
+
+# make the folder; this stops with an error if it exists, so we never overwrite old keys
+KEYS_FOLDER.mkdir()
+
+# make and save one RSA key of each size
+for key_size in [1024, 2048, 3072, 4096]:
+    rsa_private_key = rsa.generate_private_key(public_exponent=65537, key_size=key_size)
+    save_key(rsa_private_key, f"rsa_{key_size}")
+
+# make and save one ML-KEM key
+mlkem_private_key = MLKEM768PrivateKey.generate()
+save_key(mlkem_private_key, "mlkem_768")
+
+print("Saved 5 keys")

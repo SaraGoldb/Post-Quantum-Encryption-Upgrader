@@ -39,6 +39,10 @@ create table files (
   -- public key size in bits; only compare sizes within the same encryption type
   -- NOTE: ML-KEM is not safer because of key size, but because of the underlying math
   key_size int,
+    -- the file's AES key, locked with RSA or ML-KEM
+  encrypted_key bytea not null,
+  -- the sealed ML-KEM shared secret; empty for RSA files
+  encapsulated_secret bytea,
   -- empty means not upgraded yet
   upgraded_at timestamptz
 );

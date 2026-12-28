@@ -1,7 +1,13 @@
+"""Make fake bank files with realistic details."""
+
 from datetime import datetime, timedelta, timezone
 from random import choice, randint
 # get our list of file types, with its years to keep and risk factors
 from file_types import FILE_TYPES
+# makes the AES keys
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+# our own functions that lock an AES key
+from file_keys import lock_with_rsa, lock_with_mlkem
 
 
 def make_fake_file():
@@ -32,18 +38,30 @@ def make_fake_file():
     # about 80% RSA and 20% ML-KEM, since the bank has only started upgrading
     encryption_type = choice(['RSA']*8 + ['ML-KEM']*2)
 
+    # every file gets its own AES key; 256 bits is the quantum-safe size.
+    aes_key = AESGCM.generate_key(bit_length=256)
+
     if encryption_type == 'ML-KEM':
         # ML-KEM768 public key is 768 numbers × 12 bits + 256 bits = 9,472 bits
         key_size = 9472
+
         # ML-KEM only became an official standard in August 2024
         # so the upgrade date shouldn't be earlier than a year ago, 
         # and never earlier than the created date
         upgraded_at = now - timedelta(days=randint(0, min(days_ago, 365)))
+
+        # lock the AES key with ML-KEM
+        encrypted_key, encapsulated_secret = lock_with_mlkem(aes_key)
     else:
         # common RSA key sizes in bits
         key_size = choice([1024, 2048, 3072, 4096])
+
         # None means not upgraded yet
         upgraded_at = None
+
+        # lock the AES key with RSA; RSA has no sealed secret
+        encrypted_key = lock_with_rsa(aes_key, key_size)
+        encapsulated_secret = None
 
     # copy the usual risk factors for this type of file
     risk_factors = list(FILE_TYPES[file_type]["risks"])
@@ -52,10 +70,12 @@ def make_fake_file():
         risk_factors.append("shared_externally")
 
     # the row for the files table, and the file's risk factors
-    return {"file_name": file_name, "file_type": file_type, "file_size": file_size, 
-            "encryption_type": encryption_type, "created_at": created_at, 
-            "customer_count": customer_count, "keep_until": keep_until, 
-            "key_size": key_size, "upgraded_at": upgraded_at}, risk_factors
+    return {"file_name": file_name, "file_type": file_type, 
+            "file_size": file_size, "encryption_type": encryption_type, 
+            "created_at": created_at, "customer_count": customer_count, 
+            "keep_until": keep_until, "key_size": key_size, 
+            "encrypted_key": encrypted_key, "encapsulated_secret": encapsulated_secret, 
+            "upgraded_at": upgraded_at}, risk_factors
 
 
 # only runs when you run this file directly, not when another file imports it
@@ -65,8 +85,14 @@ if __name__ == "__main__":
         print("FILE", i+1)
         file, risk = make_fake_file()
         for col, val in file.items():
-            # :<18 pads the name with spaces to 18 characters
-            print(f"{col:<18}{val}")
+            # locked keys are long, so only show their size and first 8 bytes
+            if isinstance(val, bytes):
+                val = f"{len(val)} bytes: {val[:8].hex()}..."
+            # show dates like "Mar 05, 2024"
+            elif isinstance(val, datetime):
+                val = val.strftime("%b %d, %Y")
+            # :<21 pads the name with spaces to 21 characters
+            print(f"{col:<21}{val}")
         # join turns the list into text, such as "ssn, bday"
-        print(f"{'risk_factors':<18}{', '.join(risk)}")
+        print(f"{'risk_factors':<21}{', '.join(risk)}")
         print()
