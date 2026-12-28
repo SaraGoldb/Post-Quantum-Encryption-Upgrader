@@ -66,7 +66,9 @@ There is no official point scale, so the reasoning for the scores is based on:
 - [DHS Handbook for Safeguarding Sensitive PII](https://dhs.gov/sites/default/files/2024-09/17_1204_priv_handbooksafeguardingsensitivepii.pdf), page 6: which data is sensitive by itself, and which only in combination.
 - [NIST SP 800-122](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-122.pdf), section 3.2: how to judge the impact of a leak, including the type of data and the number of people affected.
 
-The ranking will also use how many customers a file covers and how long it must stay secret, which are found in the `files` table.
+Files that affect more customers get extra points: 1 for 100 or more, 2 for 1,000, 3 for 10,000, and 4 for 50,000. 
+Ties go to the file that must stay secret the longest. 
+Files that no longer need to stay secret are left out.
 
 
 ## Stack
@@ -90,17 +92,18 @@ The ranking will also use how many customers a file covers and how long it must 
 - [x] Create the bank's 5 master keys (`make_keys.py`)
 - [x] Give every file its own AES key, locked with RSA or ML-KEM (`file_keys.py`)
 - [x] Switch a key from RSA to ML-KEM (`file_keys.py`)
-- [ ] Upgrade files through the API (in progress)
+- [x] List files and upgrade them through the API (`api.py`)
+- [ ] Show the upgrade history through the API
 - [ ] Add Docker and tests
 
 
-## Planned endpoints
+## Endpoints
 
-- `GET /files`: list the inventory
+- `GET /files`: list all files, 20 per page
 - `GET /progress`: percent of files upgraded in each department
 - `GET /riskiest-files`: files most in need of an upgrade, highest risk first (10 by default)
-- `POST /files/{id}/upgrade`: rewrap one file key
-- `GET /audit`: upgrade history
+- `POST /files/{id}/upgrade`: upgrade one file key from RSA to ML-KEM
+- `GET /audit`: upgrade history (in progress)
 
 
 ## Running it
@@ -123,13 +126,19 @@ You need Python 3.10 or newer and a PostgreSQL database. A free [Supabase](https
    DATABASE_URL=postgresql://user:password@host:5432/postgres
    ```
 
-4. **Load 5,000 fake files.** This deletes any files already in the tables.
+4. **Create the master keys.** You only need to do this once.
+
+   ```
+   python make_keys.py
+   ```
+
+5. **Load 5,000 fake files.** This deletes any files already in the tables.
 
    ```
    python load_files.py
    ```
 
-5. **Start the API:**
+6. **Start the API:**
 
    ```
    fastapi dev api.py
