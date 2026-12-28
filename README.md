@@ -14,14 +14,12 @@ Find files protected by quantum-vulnerable RSA encryption, rank them by risk, an
 
 ## How it works
 
-```
 | Step | What happens | Example | Built with |
 |---|---|---|---|
 | **1. List** | Record every file, how it is encrypted, and what private data it contains | `mortgage_48213.pdf` uses RSA and contains a Social Security number | Python, PostgreSQL |
 | **2. Rank** | Put the riskiest RSA files first | It scores 11 points and must stay secret until 2054, so it goes near the top | SQL |
 | **3. Upgrade** | Protect the file's key with ML-KEM instead of RSA | Its key is now protected by ML-KEM-768 | FastAPI, `cryptography` |
 | **4. Track** | Record when each file was upgraded, and measure progress | Upgraded on 2026-12-28 | SQL |
-```
 
 
 ### Why ML-KEM is safer
@@ -88,13 +86,14 @@ The ranking will also use how many customers a file covers and how long it must 
 - [x] Generate thousands of fake files
 - [x] Rank files by risk with SQL
 - [x] Track upgrade progress with SQL
-- [~] Build the API
+- [ ] Build the API (in progress)
 - [ ] Add Docker and tests
 
 
 ## Planned endpoints
 
 - `GET /files`: list the inventory
+- `GET /progress`: percent of files upgraded in each department
 - `GET /riskiest-files`: files most in need of an upgrade, highest risk first (10 by default)
 - `POST /files/{id}/upgrade`: rewrap one file key
 - `GET /audit`: upgrade history
@@ -102,16 +101,39 @@ The ranking will also use how many customers a file covers and how long it must 
 
 ## Running it
 
-The full app is not ready yet, but these parts work now.
+You need Python 3.10 or newer and a PostgreSQL database. A free [Supabase](https://supabase.com) project works.
 
-**Encryption demo:**
+1. **Get the code and install the packages:**
 
-```
-pip install "cryptography>=48"
-python crypto_test.py
-```
+   ```
+   git clone https://github.com/SaraGoldb/Post-Quantum-Encryption-Upgrader.git
+   cd Post-Quantum-Encryption-Upgrader
+   pip install -r requirements.txt
+   ```
 
-**Database:** in a new PostgreSQL database, run `schema.sql` to create the tables, then `seed.sql` to add the starting data.
+2. **Create the tables:** in your database, run `schema.sql`, then `seed.sql`.
+
+3. **Add your database address:** create a file named `.env` with this line:
+
+   ```
+   DATABASE_URL=postgresql://user:password@host:5432/postgres
+   ```
+
+4. **Load 5,000 fake files.** This deletes any files already in the tables.
+
+   ```
+   python load_files.py
+   ```
+
+5. **Start the API:**
+
+   ```
+   fastapi dev api.py
+   ```
+
+   Then open http://127.0.0.1:8000/docs to try it.
+
+To see only the encryption demo, which needs no database, run `python crypto_test.py`.
 
 
 ## Limitations

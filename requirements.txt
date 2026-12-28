@@ -1,0 +1,4 @@
+cryptography>=48
+psycopg[binary]>=3.3
+python-dotenv
+fastapi[standard]
