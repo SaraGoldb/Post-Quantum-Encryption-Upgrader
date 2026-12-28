@@ -86,6 +86,19 @@ def open_with_mlkem(encrypted_key, encapsulated_secret):
     return AESGCM(recovered_secret).decrypt(nonce, locked, None)
 
 
+#############################
+##  Upgrade RSA to ML-KEM  ##
+#############################
+
+# move an AES key from an RSA lock to an ML-KEM lock
+def upgrade_key(encrypted_key, key_size):
+    # open the old RSA lock
+    aes_key = open_with_rsa(encrypted_key, key_size)
+    # lock the same AES key with ML-KEM
+    return lock_with_mlkem(aes_key)
+
+
+
 # self-check: only runs when you run this file directly
 if __name__ == "__main__":
     # make one AES key to test with
@@ -101,3 +114,9 @@ if __name__ == "__main__":
     encrypted_key, encapsulated_secret = lock_with_mlkem(aes_key)
     opened_key = open_with_mlkem(encrypted_key, encapsulated_secret)
     print("ML-KEM works:", opened_key == aes_key)
+
+    # check that an upgraded key is still the same AES key
+    key_size = 2048
+    rsa_locked = lock_with_rsa(aes_key, key_size)
+    new_key, new_secret = upgrade_key(rsa_locked, key_size)
+    print("Upgrade works:", open_with_mlkem(new_key, new_secret) == aes_key)

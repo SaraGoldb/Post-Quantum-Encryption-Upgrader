@@ -80,13 +80,17 @@ The ranking will also use how many customers a file covers and how long it must 
 
 ## Progress
 
-- [x] Encrypt with AES, and protect the key with RSA and ML-KEM (`crypto_test.py`)
+- [x] Try out AES, RSA and ML-KEM (`crypto_test.py`)
 - [x] Design the database (`schema.sql`)
 - [x] Add departments, file types and risk factors (`seed.sql`)
-- [x] Generate thousands of fake files
-- [x] Rank files by risk with SQL
-- [x] Track upgrade progress with SQL
-- [ ] Build the API (in progress)
+- [x] Generate 5,000 fake files (`generate_files.py`, `load_files.py`)
+- [x] Rank files by risk with SQL (`rank_files.sql`)
+- [x] Track upgrade progress with SQL (`progress.sql`)
+- [x] Show the riskiest files and upgrade progress through an API (`api.py`)
+- [x] Create the bank's 5 master keys (`make_keys.py`)
+- [x] Give every file its own AES key, locked with RSA or ML-KEM (`file_keys.py`)
+- [x] Switch a key from RSA to ML-KEM (`file_keys.py`)
+- [ ] Upgrade files through the API (in progress)
 - [ ] Add Docker and tests
 
 
