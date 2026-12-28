@@ -3,9 +3,6 @@ from random import choice, randint
 # get our list of file types, with its years to keep and risk factors
 from file_types import FILE_TYPES
 
-# file types that affect many customers or employees
-BULK_TYPES = ["payroll", "database_backup", "mailing_list", "audit_report", "access_log"]
-
 
 def make_fake_file():
     # pick a random file type, such as "mortgage"
@@ -23,11 +20,9 @@ def make_fake_file():
     days_ago = randint(0, 365*10)
     created_at = now - timedelta(days=days_ago)
 
-    # bulk files cover 100 to 10,000 people, the rest cover only 1 or 2
-    if file_type in BULK_TYPES:
-        customer_count = randint(100, 10000)
-    else:
-        customer_count = randint(1, 2)
+    # how many people a leak would affect depends on the file type
+    fewest, most = FILE_TYPES[file_type]["customers"]
+    customer_count = randint(fewest, most)
 
     # how long it must stay secret depends on the file type
     # add 'years' to the date it was created
@@ -63,13 +58,15 @@ def make_fake_file():
             "key_size": key_size, "upgraded_at": upgraded_at}, risk_factors
 
 
-# make 5 files and print them
-for i in range(5):
-    print("FILE", i+1)
-    file, risk = make_fake_file()
-    for col, val in file.items():
-        # :<18 pads the name with spaces to 18 characters
-        print(f"{col:<18}{val}")
-    # join turns the list into text, such as "ssn, bday"
-    print(f"{'risk_factors':<18}{', '.join(risk)}")
-    print()
+# only runs when you run this file directly, not when another file imports it
+if __name__ == "__main__":
+    # make 5 files and print them
+    for i in range(5):
+        print("FILE", i+1)
+        file, risk = make_fake_file()
+        for col, val in file.items():
+            # :<18 pads the name with spaces to 18 characters
+            print(f"{col:<18}{val}")
+        # join turns the list into text, such as "ssn, bday"
+        print(f"{'risk_factors':<18}{', '.join(risk)}")
+        print()
