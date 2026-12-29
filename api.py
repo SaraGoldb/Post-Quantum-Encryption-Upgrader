@@ -70,7 +70,7 @@ def get_files(page: int = Query(1, ge=1),
 def upgrade_file(file_id: int):
     with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as conn:
         # find the file; %s gets filled in with file_id
-        query = "select encryption_type, upgraded_at , encrypted_key, key_size from files where id = %s"
+        query = "select file_name, encryption_type, upgraded_at , encrypted_key, key_size from files where id = %s"
         file = conn.execute(query, (file_id,)).fetchone()
 
         # stop if there is no file with that id
@@ -82,7 +82,7 @@ def upgrade_file(file_id: int):
 
         # don't upgrade twice
         if file["encryption_type"] == "ML-KEM":
-            return {"message": f"This file was already upgraded at {file['upgraded_at']}"}
+            return {"message": f"{file['file_name']} with id {file_id} was already upgraded at {file['upgraded_at']}"}
 
         # open the RSA lock, and lock the same key with ML-KEM
         new_key, new_secret = upgrade_key(file["encrypted_key"], file["key_size"])
@@ -96,4 +96,4 @@ def upgrade_file(file_id: int):
         """
         conn.execute(update, (new_key, new_secret, file_id))
 
-        return {"message": f"File {file_id} is now protected by ML-KEM"}
+        return {"message": f"{file['file_name']} is now protected by ML-KEM"}

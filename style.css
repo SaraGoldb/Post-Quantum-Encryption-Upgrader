@@ -1,0 +1,9 @@
+/* Extra styling for the dashboard */
+
+/* buttons that can't be clicked, and the text inside them */
+button:disabled, button:disabled * {
+    /* gray background */
+    background-color: #e0e0e0 !important;
+    /* dark text */
+    color: #222222 !important;
+}

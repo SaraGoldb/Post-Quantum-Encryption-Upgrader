@@ -78,6 +78,7 @@ Files that no longer need to stay secret are left out.
 - PostgreSQL with raw SQL
 - Docker
 - pytest
+- Streamlit for the web page
 
 
 ## Progress
@@ -93,6 +94,7 @@ Files that no longer need to stay secret are left out.
 - [x] Give every file its own AES key, locked with RSA or ML-KEM (`file_keys.py`)
 - [x] Switch a key from RSA to ML-KEM (`file_keys.py`)
 - [x] List files and upgrade them through the API (`api.py`)
+- [x] Web page to browse files, upgrade them and see progress (`dashboard.py`)
 - [ ] Show the upgrade history through the API
 - [ ] Add Docker and tests
 
@@ -145,6 +147,12 @@ You need Python 3.10 or newer and a PostgreSQL database. A free [Supabase](https
    ```
 
    Then open http://127.0.0.1:8000/docs to try it.
+
+7. **Open the web page:** keep the API running, and in a second terminal run:
+
+   ```
+   streamlit run dashboard.py --server.address localhost
+   ```
 
 To see only the encryption demo, which needs no database, run `python crypto_test.py`.
 
