@@ -2,6 +2,10 @@
 
 # lets us wait a moment
 import time
+# lets us make dates easy to read
+from datetime import datetime
+# lets us use the time zone of whoever is looking at the page
+from zoneinfo import ZoneInfo
 # lets us round up
 from math import ceil
 # lets us point to a file, such as style.css
@@ -10,8 +14,6 @@ from pathlib import Path
 import requests
 # builds the web page
 import streamlit as st
-# lets us make dates easy to read
-from datetime import datetime
 # our list of file types
 from file_types import FILE_TYPES
 # global variable
@@ -35,6 +37,32 @@ FILE_COLUMNS = {
                                                    timezone=st.context.timezone, width=150),
 }
 
+# calls our API, or shows a friendly message and stops if something goes wrong
+def call_api(method, path, params=None):
+    try:
+        # method is "GET" or "POST", and path is something like "/progress"
+        answer = requests.request(method, f"{API_URL}{path}", params=params)
+    # this happens when the API isn't running
+    except requests.ConnectionError:
+        st.error("The API is off. Start it with `fastapi dev api.py`, then refresh this page.")
+        # stop here, so the rest of the page doesn't crash
+        st.stop()
+
+    # 500 and up means the API itself broke
+    if answer.status_code >= 500:
+        st.error("The API had a problem. Check the terminal where it's running.")
+        st.stop()
+
+    # give back the answer, so each tab can use it
+    return answer
+
+# turns a time from the API into something like "Dec 5, 2026 at 08:02 PM"
+def pretty_time(text):
+    # turn the text into a date, in the time zone of whoever is looking at the page
+    when = datetime.fromisoformat(text).astimezone(ZoneInfo(st.context.timezone))
+    # when.day is 5, while %d would be 05
+    return f"{when:%b} {when.day}, {when:%Y at %I:%M %p}"
+
 # shows an Upgrade button in the given spot, and upgrades the file when it's clicked
 def show_upgrade_button(spot, file_id, key):
     # stop here until someone clicks; each button needs its own key
@@ -47,7 +75,7 @@ def show_upgrade_button(spot, file_id, key):
     time.sleep(0.5)
 
     # ask our API to upgrade the file (POST, because it changes data)
-    answer = requests.post(f"{API_URL}/files/{file_id}/upgrade")
+    answer = call_api("POST", f"/files/{file_id}/upgrade")
     # .ok is True if it worked, and False for errors such as 404
     label = "✅ Upgraded" if answer.ok else "❌ Not upgraded"
     spot.button(label, disabled=True, width="stretch")
@@ -72,8 +100,8 @@ def show_file_card(file):
             st.metric("ID", file["id"], width="content")
             # :, adds commas, such as 48,210
             st.metric("Customers", f"{file['customer_count']:,}", width="content")
-            # keep only the date, which is the first 10 characters
-            st.metric("Keep secret until", file["keep_until"][:10], width="content")
+            st.metric("Keep Secret Until", pretty_time(file["keep_until"]), width="content")
+
 
 # shows page numbers, such as < 1 2 3 ... 52 >
 def show_page_numbers(rows, key):
@@ -109,10 +137,15 @@ if upgrade_tab.open:
 
         # after an upgrade, show the API's message
         if answer is not None and answer.ok:
-            st.success(answer.json()["message"])
+            result = answer.json()
+            message = result["message"]
+            # the API only sends a time if the file was already upgraded before
+            if "upgraded_at" in result:
+                message += f' on {pretty_time(result['upgraded_at'])}'
+            st.success(message)
 
         # get the file's newest details, or explain that it doesn't exist
-        found = requests.get(f"{API_URL}/files/{file_id}")
+        found = call_api("GET", f"/files/{file_id}")
         if found.ok:
             show_file_card(found.json())
         else:
@@ -129,14 +162,14 @@ if files_tab.open:
         encryption_column, type_column = st.columns(2)
         # index=None means nothing is chosen at first, so we show every file
         encryption_type = encryption_column.selectbox("Encryption", ["RSA", "ML-KEM"], index=None, placeholder="All")
-        file_type = type_column.selectbox("File type", list(FILE_TYPES), index=None, placeholder="All")
+        file_type = type_column.selectbox("File Type", list(FILE_TYPES), index=None, placeholder="All")
 
         # the filters are part of the key, so a new filter starts back at page 1
         page_key = f"files_page_{encryption_type}_{file_type}"
         page = st.session_state.get(page_key, 1)
 
         # ask our API for this page; requests leaves out anything that is None
-        all_files = requests.get(f"{API_URL}/files", params={
+        all_files = call_api("GET", "/files", params={
             "page": page,
             "encryption_type": encryption_type,
             "file_type": file_type,
@@ -159,22 +192,29 @@ if risky_tab.open:
         st.header(f"{limit} Riskiest Files")
         
         # ask our API for the chosen number of riskiest files
-        files = requests.get(f"{API_URL}/riskiest-files", params={"limit": limit}).json()
+        files = call_api("GET", "/riskiest-files", params={"limit": limit}).json()
 
+        # names of the columns
+        col_div = [1, 2, 1, 1]
+        id_column, name_column, score_column, button_column = st.columns(col_div)
+        id_column.write("**File ID**")
+        name_column.write("**File Name**")
+        score_column.write("**Risk**")
+        button_column.write(" ")
+        
         # show one row for each file
         for file in files:
-            # split the row into 3 columns; the first is 2 times wider
-            name_column, score_column, button_column = st.columns([2, 1, 1], vertical_alignment="center")
+            # split the row into 4 columns; the second is 2 times wider
+            id_column, name_column, score_column, button_column = st.columns(col_div, vertical_alignment="center")
+            id_column.write(f'{file["id"]}')
             name_column.write(file["file_name"])
-            score_column.write(f'Risk: {file["risk_score"]}')
+            score_column.write(f'{file["risk_score"]}')
 
             # a spot for the button, which the function can change
             button_spot = button_column.empty()
             answer = show_upgrade_button(button_spot, file["id"], key=file["id"])
             # None means nobody clicked
             if answer is not None:
-                # stop here if it failed
-                answer.raise_for_status()
                 # let people see that it worked, then reload the list
                 time.sleep(1)
                 st.rerun()
@@ -187,7 +227,7 @@ if progress_tab.open:
         st.header("Upgrade Progress")
 
         # ask our API for each department's progress
-        departments = requests.get(f"{API_URL}/progress").json()
+        departments = call_api("GET", "/progress").json()
 
         # show one progress bar for each department
         for department in departments:
@@ -213,7 +253,7 @@ if history_tab.open:
     with history_tab:
         # the page people clicked, or 1 at first
         page = st.session_state.get("history_page", 1)
-        upgrades = requests.get(f"{API_URL}/audit", params={"page": page}).json()
+        upgrades = call_api("GET", "/audit", params={"page": page}).json()
 
         # title of this tab
         st.header(f'Upgrade History')
@@ -221,7 +261,7 @@ if history_tab.open:
         # names of the columns
         col_div = [5, 4, 3]
         name_column, change_column, time_column = st.columns(col_div)
-        name_column.write("**File name**")
+        name_column.write("**File Name**")
         change_column.write("**Upgrade**")
         time_column.write("**Date Upgraded**")
         
@@ -231,9 +271,7 @@ if history_tab.open:
             name_column.write(upgrade["file_name"])
             # a red tag, an arrow, and a green tag
             change_column.markdown(f":red-badge[RSA-{upgrade["old_key_size"]}] → :green-badge[🔒 ML-KEM]")
-            # turn the text into a date, change it to our time zone, and make it easy to read
-            upgraded_at = datetime.fromisoformat(upgrade["upgraded_at"]).astimezone()
-            time_column.caption(upgraded_at.strftime("%b %d, %Y at %I:%M %p"))
+            time_column.caption(pretty_time(upgrade["upgraded_at"]))
 
         show_page_numbers(upgrades, "history_page")
 

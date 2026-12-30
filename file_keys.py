@@ -17,9 +17,9 @@ from functools import cache
 # global variable
 from settings import RSA_KEY_SIZES
 
-#######################
-##  AES Key Loading  ##
-#######################
+##########################
+##  Master Key Loading  ##
+##########################
 
 # read one saved key; name is something like "rsa_2048"
 @cache
@@ -30,11 +30,11 @@ def load_key(name):
     return serialization.load_pem_private_key(pem, password=None)
 
 
-######################
-##  RSA Encryption  ##
-######################
+##########################
+##    RSA Encryption    ##
+##########################
 
-# the same padding settings as in crypto_test.py
+# the same padding settings as in crypto_demo.py
 RSA_PADDING = padding.OAEP(
     mgf=padding.MGF1(algorithm=hashes.SHA256()),
     algorithm=hashes.SHA256(),

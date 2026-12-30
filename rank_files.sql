@@ -2,7 +2,7 @@
 -- The points are two tables away from `files`: `files` links to `file_risk_factors` 
 -- with file id, which links to `risk_factors` with risk factor name, which holds points
 
--- show the 10 files with the highest risk score
+-- show files with the highest risk score
 -- only include files that still use RSA and have a future keep_until date
 -- f, frf and rf are short names for the tables
 select f.id, f.file_name, f.file_type, f.encryption_type, f.keep_until, f.customer_count, 

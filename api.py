@@ -1,4 +1,4 @@
-"""The API: ranks files by risk and tracks upgrade progress."""
+"""The API: lists, ranks and upgrades files, and tracks progress."""
 
 # lets us read settings, such as the database address
 import os
@@ -42,72 +42,55 @@ async def lifespan(app):
 # create the API
 app = FastAPI(lifespan=lifespan)
 
+# runs one of our SQL files and returns every row
+def run_query(file_name, params=None):
+    # read the SQL from the file
+    query = Path(file_name).read_text()
+    # borrow a connection, run the query, and return every row
+    with pool.connection() as conn:
+        return conn.execute(query, params).fetchall()
 
 # run this function when someone visits /progress
 @app.get("/progress")
 def get_progress():
-    # read the SQL from the file
-    query = Path("progress.sql").read_text()
-    # connect, run the query, and return every row
-    with pool.connection() as conn:
-        return conn.execute(query).fetchall()
-
+    return run_query("progress.sql")
 
 # run this function when someone visits /riskiest-files
 @app.get("/riskiest-files")
-def get_riskiest_files(limit: int = 10):
-    # read the SQL from the file
-    query = Path("rank_files.sql").read_text()
-    # connect, run the query, and return every row
-    with pool.connection() as conn:
-        return conn.execute(query, {"limit": limit}).fetchall()
-
+def get_riskiest_files(limit: int = Query(10, ge=1, le=100)):
+    return run_query("rank_files.sql", {"limit": limit})
 
 # run this function when someone visits /files, such as /files?page=3
 @app.get("/files")
 def get_files(page: int = Query(1, ge=1), 
               encryption_type: Literal["RSA", "ML-KEM"] | None = None, 
               file_type: Literal[tuple(FILE_TYPES)] | None = None):
-    # read the SQL from the file
-    query = Path("list_files.sql").read_text()
-    # how many files come before this page
     skip = (page - 1) * PAGE_SIZE
-    # connect, run the query, and return every row
-    with pool.connection() as conn:
-        return conn.execute(query, {"page_size": PAGE_SIZE, "skip": skip, 
-                                    "encryption_type": encryption_type, 
-                                    "file_type": file_type}).fetchall()
+    return run_query("list_files.sql", {"page_size": PAGE_SIZE, "skip": skip, 
+                                        "encryption_type": encryption_type,
+                                        "file_type": file_type})
 
 
 # run this function when someone asks for one file, such as /files/7
 @app.get("/files/{file_id}")
 def get_file(file_id: int):
-    with pool.connection() as conn:
-        # find the file; leave out the locked keys
-        query = """
-            select id, file_name, file_type, encryption_type, key_size,
-                   customer_count, keep_until, upgraded_at
-            from files
-            where id = %s
-        """
-        file = conn.execute(query, (file_id,)).fetchone()
+    files = run_query("get_file.sql", {"file_id": file_id})
 
-        # explain why it won't work if there is no file with that id
-        if file is None:
-            raise HTTPException(
-                status_code=404, 
-                detail=f"There is no file with ID {file_id}. You can find all existing files at All Files."
-            )
+    # explain why it won't work if there is no file with that id
+    if not files:
+        raise HTTPException(
+            status_code=404, 
+            detail=f"There is no file with ID {file_id}. You can find all existing files at All Files."
+        )
 
-        return file
-    
+    return files[0]
 
 # run this function when someone asks to upgrade a file, such as /files/7/upgrade
 @app.post("/files/{file_id}/upgrade")
 def upgrade_file(file_id: int):
     with pool.connection() as conn:
         # find the file; %s gets filled in with file_id
-        query = "select file_name, encryption_type, upgraded_at , encrypted_key, key_size from files where id = %s"
+        query = "select file_name, encryption_type, upgraded_at , encrypted_key, key_size from files where id = %s for update"
         file = conn.execute(query, (file_id,)).fetchone()
 
         # stop if there is no file with that id
@@ -119,10 +102,10 @@ def upgrade_file(file_id: int):
 
         # don't upgrade twice
         if file["encryption_type"] == "ML-KEM":
-            # make the date easy to read when returning
-            pretty_date = file["upgraded_at"].astimezone().strftime("%b %d, %Y at %I:%M %p")
-            return {"message": f"{file['file_name']} with ID {file_id} was already upgraded on {pretty_date}"}
-
+            # send the time by itself, so the web page can show it in the right time zone
+            return {"message": f'This file was already upgraded',
+                    "upgraded_at": file["upgraded_at"]}
+        
         # open the RSA lock, and lock the same key with ML-KEM
         new_key, new_secret = upgrade_key(file["encrypted_key"], file["key_size"])
 
@@ -141,13 +124,8 @@ def upgrade_file(file_id: int):
 
         return {"message": f"{file['file_name']} is now protected by ML-KEM"}
 
-# run this function when someone visits /audit, such as /audit?limit=20
+# run this function when someone visits /audit, such as /audit?page=2
 @app.get("/audit")
 def get_audit(page: int = Query(1, ge=1)):
-    # read the SQL from the file
-    query = Path("audit.sql").read_text()
-    # how many upgrades come before this page
     skip = (page - 1) * PAGE_SIZE
-    # borrow a connection, run the query, and return every row
-    with pool.connection() as conn:
-        return conn.execute(query, {"page_size": PAGE_SIZE, "skip": skip}).fetchall()
+    return run_query("audit.sql", {"page_size": PAGE_SIZE, "skip": skip})

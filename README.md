@@ -84,7 +84,7 @@ Files that no longer need to stay secret are left out.
 
 ## Progress
 
-- [x] Try out AES, RSA and ML-KEM (`crypto_test.py`)
+- [x] Try out AES, RSA and ML-KEM (`crypto_demo.py`)
 - [x] Design the database (`schema.sql`)
 - [x] Add departments, file types and risk factors (`seed.sql`)
 - [x] Generate 5,000 fake files (`generate_files.py`, `load_files.py`)
@@ -157,7 +157,7 @@ You need Python 3.12 or newer and a PostgreSQL database. A free [Supabase](https
    streamlit run dashboard.py --server.address localhost
    ```
 
-To see only the encryption demo, which needs no database, run `python crypto_test.py`.
+To see only the encryption demo, which needs no database, run `python crypto_demo.py`.
 
 
 ## Limitations
