@@ -58,9 +58,21 @@ create table file_risk_factors (
   primary key (file_id, risk_factor)
 );
 
+-- One row for each upgrade, so we have a history; rows are only added, never changed
+create table upgrades (
+  id bigint generated always as identity primary key,
+  -- which file was upgraded; if the file is deleted, delete its history too
+  file_id bigint not null references files(id) on delete cascade,
+  -- the RSA key size it had before, in bits
+  old_key_size int not null,
+  -- when it was upgraded; filled in automatically
+  upgraded_at timestamptz not null default now()
+);
+
 -- Block access through Supabase's public web address
 alter table departments enable row level security;
 alter table file_types enable row level security;
 alter table risk_factors enable row level security;
 alter table files enable row level security;
 alter table file_risk_factors enable row level security;
+alter table upgrades enable row level security;

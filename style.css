@@ -7,3 +7,31 @@ button:disabled, button:disabled * {
     /* dark text */
     color: #222222 !important;
 }
+
+/* the RSA and ML-KEM tags on the file card; other tags stay small */
+.st-key-file_card .stMarkdownBadge {
+    /* bigger text */
+    font-size: 20px !important;
+    /* space around the text: 6px top and bottom, 14px left and right */
+    padding: 6px 14px !important;
+}
+
+/* the tags in the other tabs */
+.stMarkdownBadge {
+    font-size: 15px !important;
+}
+
+/* the numbers on the file card */
+[data-testid="stMetricValue"] {
+    font-size: 22px !important;
+}
+
+/* the small labels above them */
+[data-testid="stMetricLabel"] {
+    color: #777777 !important;
+}
+
+/* make the page wider, so the whole table fits */
+.stMainBlockContainer {
+    max-width: 1100px !important;
+}

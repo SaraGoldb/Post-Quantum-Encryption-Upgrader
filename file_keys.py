@@ -14,7 +14,8 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 # remembers a function's answers, so it doesn't repeat slow work
 from functools import cache
-
+# global variable
+from settings import RSA_KEY_SIZES
 
 #######################
 ##  AES Key Loading  ##
@@ -105,7 +106,7 @@ if __name__ == "__main__":
     aes_key = AESGCM.generate_key(bit_length=256)
 
     # check every RSA size
-    for key_size in [1024, 2048, 3072, 4096]:
+    for key_size in RSA_KEY_SIZES:
         encrypted_key = lock_with_rsa(aes_key, key_size)
         opened_key = open_with_rsa(encrypted_key, key_size)
         print(f"RSA-{key_size} works:", opened_key == aes_key)

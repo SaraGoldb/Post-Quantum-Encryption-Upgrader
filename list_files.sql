@@ -1,7 +1,8 @@
 -- List the files one page at a time
 
 -- leave out the locked keys, because nobody needs to read them here
-select id, file_name, file_type, encryption_type, key_size, created_at, keep_until, upgraded_at
+select id, file_name, file_type, encryption_type, key_size, created_at, keep_until, upgraded_at, 
+    count(*) over () as total
 from files
 -- filter options: if no type was chosen, keep every file; otherwise keep only that type
 where (%(encryption_type)s::text is null or encryption_type = %(encryption_type)s)

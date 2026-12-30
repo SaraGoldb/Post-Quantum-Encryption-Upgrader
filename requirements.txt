@@ -1,6 +1,6 @@
 cryptography>=48
-psycopg[binary]>=3.3
+psycopg[binary,pool]>=3.3
 python-dotenv
 fastapi[standard]
-streamlit
+streamlit>=1.69
 requests

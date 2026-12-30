@@ -27,6 +27,9 @@ INSERT_FILE = """
 # each %s gets filled in by position
 INSERT_RISK = "insert into file_risk_factors (file_id, risk_factor) values (%s, %s)"
 
+# SQL to add one past upgrade to the history
+INSERT_UPGRADE = "insert into upgrades (file_id, old_key_size, upgraded_at) values (%s, %s, %s)"
+
 # load the settings from .env
 load_dotenv()
 
@@ -46,7 +49,7 @@ with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
     # print("File types in the database:", row[0])
 
     # delete the old fake files and start ids at 1 again, so we can rerun this safely
-    conn.execute("truncate files, file_risk_factors restart identity")
+    conn.execute("truncate files, file_risk_factors, upgrades restart identity")
 
     # a cursor runs queries and holds their results
     with conn.cursor() as cur:
@@ -64,5 +67,13 @@ with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
         # add all the risk factors at once
         cur.executemany(INSERT_RISK, risk_rows)
 
+        # files that already use ML-KEM were upgraded in the past, so give them a history
+        upgrade_rows = []
+        for file_id, file in zip(file_ids, files):
+            if file["encryption_type"] == "ML-KEM":
+                upgrade_rows.append((file_id, file["old_key_size"], file["upgraded_at"]))
+        # add all the past upgrades at once
+        cur.executemany(INSERT_UPGRADE, upgrade_rows)
+
     # show what was added
-    print("Added", len(files), "files and", len(risk_rows), "risk factors")
+    print("Added", len(files), "files", len(risk_rows), "risk factors, and", len(upgrade_rows), "past upgrades")

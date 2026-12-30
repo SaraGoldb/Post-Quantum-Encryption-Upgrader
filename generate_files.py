@@ -7,7 +7,9 @@ from file_types import FILE_TYPES
 # makes the AES keys
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 # our own functions that lock an AES key
-from file_keys import lock_with_rsa, lock_with_mlkem
+from file_keys import lock_with_rsa, upgrade_key
+# global variables
+from settings import RSA_KEY_SIZES, MLKEM_KEY_SIZE
 
 
 def make_fake_file():
@@ -35,33 +37,29 @@ def make_fake_file():
     years = FILE_TYPES[file_type]['years']
     keep_until = created_at + timedelta(days=365*years)
 
-    # about 80% RSA and 20% ML-KEM, since the bank has only started upgrading
-    encryption_type = choice(['RSA']*8 + ['ML-KEM']*2)
-
     # every file gets its own AES key; 256 bits is the quantum-safe size.
     aes_key = AESGCM.generate_key(bit_length=256)
 
-    if encryption_type == 'ML-KEM':
-        # ML-KEM768 public key is 768 numbers × 12 bits + 256 bits = 9,472 bits
-        key_size = 9472
+    # every file starts out locked with RSA
+    encryption_type = "RSA"
+    key_size = choice(RSA_KEY_SIZES)
+    encrypted_key = lock_with_rsa(aes_key, key_size)
+    # these stay empty until the file is upgraded
+    encapsulated_secret = None
+    old_key_size = None
+    upgraded_at = None
 
-        # ML-KEM only became an official standard in August 2024
-        # so the upgrade date shouldn't be earlier than a year ago, 
-        # and never earlier than the created date
-        upgraded_at = now - timedelta(days=randint(0, min(days_ago, 365)))
-
-        # lock the AES key with ML-KEM
-        encrypted_key, encapsulated_secret = lock_with_mlkem(aes_key)
-    else:
-        # common RSA key sizes in bits
-        key_size = choice([1024, 2048, 3072, 4096])
-
-        # None means not upgraded yet
-        upgraded_at = None
-
-        # lock the AES key with RSA; RSA has no sealed secret
-        encrypted_key = lock_with_rsa(aes_key, key_size)
-        encapsulated_secret = None
+    # about 20% of files were "already" upgraded
+    if randint(1, 10) <= 2:
+        # remember the RSA size before it changes
+        old_key_size = key_size
+        # move the key from RSA to ML-KEM
+        encrypted_key, encapsulated_secret = upgrade_key(encrypted_key, key_size)
+        encryption_type = "ML-KEM"
+        key_size = MLKEM_KEY_SIZE
+        # ML-KEM only became an official standard in August 2024, so the upgrade date 
+        # shouldn't be earlier than a year ago and never earlier than the created date
+        upgraded_at = now - timedelta(minutes=randint(0, min(days_ago, 365) * 24 * 60))
 
     # copy the usual risk factors for this type of file
     risk_factors = list(FILE_TYPES[file_type]["risks"])
@@ -75,7 +73,8 @@ def make_fake_file():
             "created_at": created_at, "customer_count": customer_count, 
             "keep_until": keep_until, "key_size": key_size, 
             "encrypted_key": encrypted_key, "encapsulated_secret": encapsulated_secret, 
-            "upgraded_at": upgraded_at}, risk_factors
+            "upgraded_at": upgraded_at,
+            "old_key_size": old_key_size}, risk_factors
 
 
 # only runs when you run this file directly, not when another file imports it

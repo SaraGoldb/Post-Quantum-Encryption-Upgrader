@@ -42,6 +42,7 @@ Key sizes are only worth comparing within the same encryption type. An ML-KEM-76
 - `file_types` and `departments`: what kind of file it is, and which team owns it.
 - `risk_factors`: each risk factor and its points.
 - `file_risk_factors`: which risk factors each file has. This is a junction table, because a file can have many factors and a factor can apply to many files.
+- `upgrades`: one row per upgrade, with the old key size and when it happened.
 
 
 ## Risk score
@@ -95,7 +96,8 @@ Files that no longer need to stay secret are left out.
 - [x] Switch a key from RSA to ML-KEM (`file_keys.py`)
 - [x] List files and upgrade them through the API (`api.py`)
 - [x] Web page to browse files, upgrade them and see progress (`dashboard.py`)
-- [ ] Show the upgrade history through the API
+- [x] Keep a history of every upgrade (`audit.sql`)
+- [ ] Show the encryption happening on the web page
 - [ ] Add Docker and tests
 
 
@@ -105,12 +107,13 @@ Files that no longer need to stay secret are left out.
 - `GET /progress`: percent of files upgraded in each department
 - `GET /riskiest-files`: files most in need of an upgrade, highest risk first (10 by default)
 - `POST /files/{id}/upgrade`: upgrade one file key from RSA to ML-KEM
-- `GET /audit`: upgrade history (in progress)
+- `GET /files/{id}`: details of one file
+- `GET /audit`: upgrade history, newest first, 20 per page
 
 
 ## Running it
 
-You need Python 3.10 or newer and a PostgreSQL database. A free [Supabase](https://supabase.com) project works.
+You need Python 3.12 or newer and a PostgreSQL database. A free [Supabase](https://supabase.com) project works.
 
 1. **Get the code and install the packages:**
 
