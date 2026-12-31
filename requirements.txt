@@ -4,3 +4,4 @@ python-dotenv
 fastapi[standard]
 streamlit>=1.69
 requests
+pytest

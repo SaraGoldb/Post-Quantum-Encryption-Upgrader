@@ -27,3 +27,18 @@ services:
     # start the API first
     depends_on:
       - api
+
+  # a throwaway database, only for tests
+  test-db:
+    image: postgres:18
+    # don't start it with the app, only when we ask for it
+    profiles: [test]
+    # no password needed: it holds fake data and only this PC can reach it
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    # keep the data in memory, so it starts empty every time
+    tmpfs:
+      - /var/lib/postgresql
+    # PC port 5433, then the port PostgreSQL uses inside the container
+    ports:
+      - "127.0.0.1:5433:5432"

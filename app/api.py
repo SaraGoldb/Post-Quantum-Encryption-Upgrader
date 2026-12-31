@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 # builds the API, sends back errors such as 404, and checks values in the URL
 from fastapi import FastAPI, HTTPException, Query
 # lets us list the only values we accept
-from typing import Literal
+from typing import Annotated, Literal
 # our own function that moves a key from RSA to ML-KEM
 from app.file_keys import upgrade_key
 # our list of file types
@@ -41,6 +41,11 @@ async def lifespan(app):
 
 # create the API
 app = FastAPI(lifespan=lifespan)
+
+# the biggest page number we accept
+MAX_PAGE = 1_000_000
+# a page number from the URL, used by all three lists
+Page = Annotated[int, Query(ge=1, le=MAX_PAGE)]
 
 # runs one of our SQL files and returns every row
 def run_query(file_name, params=None):
@@ -72,12 +77,12 @@ def get_progress():
 
 # run this function when someone visits /riskiest-files
 @app.get("/riskiest-files")
-def get_riskiest_files(page: int = Query(1, ge=1)):
+def get_riskiest_files(page: Page = 1):
     return run_query_paginated("rank_files.sql", page, riskiest_count=RISKIEST_COUNT)
 
 # run this function when someone visits /files, such as /files?page=3
 @app.get("/files")
-def get_files(page: int = Query(1, ge=1), encryption_type: Encryption | None = None, 
+def get_files(page: Page = 1, encryption_type: Encryption | None = None, 
               file_type: Literal[tuple(FILE_TYPES)] | None = None):
     return run_query_paginated("list_files.sql", page, encryption_type=encryption_type, 
                           file_type=file_type)
@@ -129,5 +134,5 @@ def upgrade_file(file_id: int):
 
 # run this function when someone visits /audit, such as /audit?page=2
 @app.get("/audit")
-def get_audit(page: int = Query(1, ge=1)):
+def get_audit(page: Page = 1):
     return run_query_paginated("audit.sql", page)

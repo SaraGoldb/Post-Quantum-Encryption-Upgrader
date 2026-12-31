@@ -30,5 +30,5 @@ where f.encryption_type = 'RSA'
 group by f.id
 -- highest score first, then latest keep_until date, then lowest id
 order by risk_score desc, f.keep_until desc, f.id
--- show one page, and skip the pages before it
-limit %(page_size)s offset %(skip)s;
+-- show one page, stopping at riskiest_count, and skip the pages before it
+limit least(%(page_size)s, greatest(%(riskiest_count)s - %(skip)s, 0)) offset %(skip)s;

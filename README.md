@@ -77,6 +77,7 @@ Files that no longer need to stay secret are left out.
 | `app/` | The API, the web page, the key functions and the shared settings |
 | `scripts/` | One-off jobs: make the keys, load the fake files, and the encryption demo |
 | `sql/` | The tables, the seed data and the queries |
+| `tests/` | Automatic tests for the encryption, the API and the SQL |
 | `docs/` | The pictures in this README |
 
 
@@ -116,7 +117,7 @@ Files that no longer need to stay secret are left out.
 - [x] Web page to browse files, upgrade them and see progress (`app/dashboard.py`)
 - [x] Keep a history of every upgrade (`sql/audit.sql`)
 - [x] Run everything with Docker (`Dockerfile`, `compose.yaml`)
-- [ ] Add tests
+- [x] Add tests
 
 
 ## Running it
@@ -126,8 +127,8 @@ You need [Docker](https://docs.docker.com/get-started/get-docker/) and a Postgre
 1. **Get the code.** Run the commands below from the project's top folder.
 
    ```
-   git clone https://github.com/SaraGoldb/Post-Quantum-Encryption-Upgrader.git
-   cd Post-Quantum-Encryption-Upgrader
+   git clone https://github.com/SaraGoldb/QuantumSafe.git
+   cd QuantumSafe
    ```
 
 2. **Create the tables:** in your database, run `sql/schema.sql`, then `sql/seed.sql`.
@@ -173,6 +174,15 @@ You need Python 3.12 or newer. Follow the steps above, with these changes:
 
 To see only the encryption demo, which needs no database, run `python -m scripts.crypto_demo`.
 
+### Tests
+
+The tests use their own throwaway database, so they never touch yours. They need Docker and the master keys (step 4).
+
+```
+pip install -r requirements.txt
+docker compose up -d test-db
+python -m pytest
+```
 
 ## Limitations
 
