@@ -4,6 +4,16 @@ Find files protected by quantum-vulnerable RSA encryption, rank them by risk, an
 
 > Status: in development. This is a learning project that uses fake data and test keys. Do not use it to protect real data.
 
+## Screenshots
+
+**The riskiest files, each with an Upgrade button**
+
+![Riskiest Files page](docs/riskiest_files_tab.jpeg)
+
+**Upgrade progress in each department**
+
+![Upgrade Progress page](docs/progress_tab.jpeg)
+
 
 ## Why
 
@@ -17,7 +27,7 @@ Find files protected by quantum-vulnerable RSA encryption, rank them by risk, an
 | Step | What happens | Example | Built with |
 |---|---|---|---|
 | **1. List** | Record every file, how it is encrypted, and what private data it contains | `mortgage_48213.pdf` uses RSA and contains a Social Security number | Python, PostgreSQL |
-| **2. Rank** | Put the riskiest RSA files first | It scores 11 points and must stay secret until 2054, so it goes near the top | SQL |
+| **2. Rank** | Put the riskiest RSA files first | It scores 11 risk points and must stay secret until 2054, so it goes near the top | SQL |
 | **3. Upgrade** | Protect the file's key with ML-KEM instead of RSA | Its key is now protected by ML-KEM-768 | FastAPI, `cryptography` |
 | **4. Track** | Record when each file was upgraded, and measure progress | Upgraded on 2026-12-28 | SQL |
 
@@ -36,7 +46,7 @@ Key sizes are only worth comparing within the same encryption type. An ML-KEM-76
 
 
 ## Schema
-![Database schema](schema.jpeg)
+![Database schema](docs/schema.jpeg)
 
 - `files`: one row per file, with its encryption type and the date it must stay secret until.
 - `file_types` and `departments`: what kind of file it is, and which team owns it.
@@ -72,16 +82,6 @@ Ties go to the file that must stay secret the longest.
 Files that no longer need to stay secret are left out.
 
 
-## Stack
-
-- Python, `cryptography` 48 or newer
-- FastAPI
-- PostgreSQL with raw SQL
-- Docker
-- pytest
-- Streamlit for the web page
-
-
 ## Folders
  
 | Folder | What is in it |
@@ -99,6 +99,16 @@ Files that no longer need to stay secret are left out.
 - `POST /files/{id}/upgrade`: upgrade one file key from RSA to ML-KEM
 - `GET /files/{id}`: details of one file
 - `GET /audit`: upgrade history, newest first, 20 per page
+
+
+## Stack
+
+- Python, `cryptography` 48 or newer
+- FastAPI
+- PostgreSQL with raw SQL
+- Docker
+- pytest
+- Streamlit for the web page
 
 
 ## Progress
