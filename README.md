@@ -1,12 +1,9 @@
-# QuantumSafe
+![QuantumSafe: moving a bank's files from RSA to quantum-safe ML-KEM](docs/header.png)
 
 Find files protected by quantum-vulnerable RSA encryption, rank them by risk, and upgrade them to quantum-safe ML-KEM encryption.
 
-> Status: in development. This is a learning project that uses fake data and test keys. Do not use it to protect real data.
+> This is a learning project that uses fake data and test keys. Do not use it to protect real data.
 
-
-| ![Riskiest Files page](docs/riskiest_files_tab.jpeg) | ![Upgrade Progress page](docs/progress_tab.jpeg) |
-|---|---|
 
 ## Why
 
