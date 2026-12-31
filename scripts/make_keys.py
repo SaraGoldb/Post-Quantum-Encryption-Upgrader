@@ -16,12 +16,13 @@ def save_key(private_key, name):
         format=serialization.PrivateFormat.PKCS8,
         encryption_algorithm=serialization.NoEncryption(),
     )
-    # save it, such as keys/rsa_2048.pem
-    (KEYS_FOLDER / f"{name}.pem").write_bytes(pem)
+    # save it, such as keys/rsa_2048.pem; "xb" stops with an error if it exists, so we never overwrite old keys
+    with open(KEYS_FOLDER / f"{name}.pem", "xb") as file:
+        file.write(pem)
 
 
-# make the folder; this stops with an error if it exists, so we never overwrite old keys
-KEYS_FOLDER.mkdir()
+# make the folder, unless it's already there
+KEYS_FOLDER.mkdir(exist_ok=True)
 
 # make and save one RSA key of each size
 for key_size in RSA_KEY_SIZES:

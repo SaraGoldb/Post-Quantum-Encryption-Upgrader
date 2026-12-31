@@ -1,0 +1,29 @@
+# Start the API and the web page together
+
+services:
+  # the API
+  api:
+    # build the image from our Dockerfile
+    build: .
+    # give it our database address
+    env_file: .env
+    # share our keys folder with the container
+    volumes:
+      - ./keys:/project/keys
+    # let only this PC reach it: PC port, then container port
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  # the web page
+  web:
+    build: .
+    # start Streamlit instead of the API
+    command: python -m streamlit run app/dashboard.py
+    # where the page finds the API
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    # start the API first
+    depends_on:
+      - api

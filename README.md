@@ -116,56 +116,62 @@ Files that no longer need to stay secret are left out.
 - [x] List files and upgrade them through the API (`app/api.py`)
 - [x] Web page to browse files, upgrade them and see progress (`app/dashboard.py`)
 - [x] Keep a history of every upgrade (`sql/audit.sql`)
-- [ ] Show the encryption happening on the web page
-- [ ] Add Docker and tests
+- [x] Run everything with Docker (`Dockerfile`, `compose.yaml`)
+- [ ] Add tests
 
 
 ## Running it
  
-You need Python 3.12 or newer and a PostgreSQL database. A free [Supabase](https://supabase.com) project works.
- 
-1. **Get the code and install the packages.** Run every command below from the project's top folder.
- 
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and a PostgreSQL database. A free [Supabase](https://supabase.com) project works.
+
+1. **Get the code.** Run the commands below from the project's top folder.
+
    ```
    git clone https://github.com/SaraGoldb/Post-Quantum-Encryption-Upgrader.git
    cd Post-Quantum-Encryption-Upgrader
-   pip install -r requirements.txt
    ```
- 
+
 2. **Create the tables:** in your database, run `sql/schema.sql`, then `sql/seed.sql`.
- 
+
 3. **Add your database address:** create a file named `.env` with this line:
- 
+
    ```
    DATABASE_URL=postgresql://user:password@host:5432/postgres
    ```
- 
+
 4. **Create the master keys.** You only need to do this once.
- 
+
    ```
-   python -m scripts.make_keys
+   docker compose run --rm api python -m scripts.make_keys
    ```
- 
+
 5. **Load 5,000 fake files.** This deletes any files already in the tables.
- 
+
    ```
-   python -m scripts.load_files
+   docker compose run --rm api python -m scripts.load_files
    ```
- 
-6. **Start the API:**
- 
+
+6. **Start the API and the web page:**
+
    ```
-   fastapi dev app/api.py
+   docker compose up --build
    ```
- 
-   Then open http://127.0.0.1:8000/docs to try it.
- 
-7. **Open the web page:** keep the API running, and in a second terminal run:
- 
-   ```
-   python -m streamlit run app/dashboard.py --server.address localhost
-   ```
- 
+
+   Then open http://localhost:8501 for the web page, or http://localhost:8000/docs to try the API. Press Ctrl+C to stop.
+
+### Without Docker
+
+You need Python 3.12 or newer. Follow the steps above, with these changes:
+
+- After step 1, run `pip install -r requirements.txt`.
+- In steps 4 and 5, leave out `docker compose run --rm api`.
+- In step 6, run these in two terminals:
+
+  ```
+  fastapi dev app/api.py
+  python -m streamlit run app/dashboard.py --server.address localhost
+  ```
+
 To see only the encryption demo, which needs no database, run `python -m scripts.crypto_demo`.
 
 

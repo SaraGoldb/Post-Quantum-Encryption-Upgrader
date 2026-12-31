@@ -1,5 +1,7 @@
 """The web page: browse files, upgrade them, and see each department's progress."""
 
+# lets us read settings from outside the code
+import os
 # lets us wait a moment
 import time
 # lets us make dates easy to read
@@ -19,8 +21,8 @@ from app.file_types import FILE_TYPES
 # global variables
 from app.settings import Encryption, PAGE_SIZE, RISKIEST_COUNT
 
-# where our API is running
-API_URL = "http://127.0.0.1:8000"
+# where our API is running; Docker sets its own address, otherwise use this PC
+API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
 
 # calls our API, or shows a friendly message and stops if something goes wrong
 def call_api(method, path, params=None):
