@@ -51,3 +51,6 @@ h2 { font-family: "Exo 2" !important; }
 
 /* BUTTONS that can't be clicked: gray, with normal text */
 .stButton button:disabled { background: color-mix(in srgb, currentColor 15%, transparent); color: inherit; }
+
+/* UPGRADE STEPS: turns the box's header green when the upgrade is done */
+.st-key-upgraded summary { background: color-mix(in srgb, #21c354 12%, transparent); }

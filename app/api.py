@@ -130,7 +130,8 @@ def upgrade_file(file_id: int):
         history = "insert into upgrades (file_id, old_key_size) values (%s, %s)"
         conn.execute(history, (file_id, file["key_size"]))
 
-        return {"message": f"{file['file_name']} is now protected by ML-KEM"}
+        return {"message": f"{file['file_name']} is now protected by ML-KEM", 
+                "old_key_size": file["key_size"]}
 
 # run this function when someone visits /audit, such as /audit?page=2
 @app.get("/audit")

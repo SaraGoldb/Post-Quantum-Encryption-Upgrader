@@ -97,7 +97,11 @@ def upgrade_key(encrypted_key, key_size):
     # open the old RSA lock
     aes_key = open_with_rsa(encrypted_key, key_size)
     # lock the same AES key with ML-KEM
-    return lock_with_mlkem(aes_key)
+    new_key, new_secret = lock_with_mlkem(aes_key)
+    # make sure the new lock opens the same key, before the old one is replaced
+    if open_with_mlkem(new_key, new_secret) != aes_key:
+        raise ValueError("The new ML-KEM lock doesn't open the file's key")
+    return new_key, new_secret
 
 
 
@@ -115,10 +119,10 @@ if __name__ == "__main__":
     # check ML-KEM
     encrypted_key, encapsulated_secret = lock_with_mlkem(aes_key)
     opened_key = open_with_mlkem(encrypted_key, encapsulated_secret)
-    print("ML-KEM works:", opened_key == aes_key)
+    print("ML-KEM works:  ", opened_key == aes_key)
 
     # check that an upgraded key is still the same AES key
     key_size = 2048
     rsa_locked = lock_with_rsa(aes_key, key_size)
     new_key, new_secret = upgrade_key(rsa_locked, key_size)
-    print("Upgrade works:", open_with_mlkem(new_key, new_secret) == aes_key)
+    print("Upgrade works: ", open_with_mlkem(new_key, new_secret) == aes_key)

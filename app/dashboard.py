@@ -122,20 +122,27 @@ def show_file_card(file):
             st.metric("Customers", f"{file['customer_count']:,}", width="content")
             st.metric("Keep Secret Until", pretty_time(file["keep_until"]), width="content")
 
-# shows an Upgrade button in the given spot, and upgrades the file when it's clicked
-def show_upgrade_button(spot, file_id, key):
+# shows an Upgrade button in the given spot; show_steps plays the upgrade steps
+def show_upgrade_button(spot, file_id, key, show_steps=False):
     # stop here until someone clicks; each button needs its own key
     if not spot.button("Upgrade", key=key, width="stretch"):
         return None
 
-    # each message is a button that can't be clicked, so the box stays the same size
-    spot.button("⏳ Upgrading...", disabled=True, width="stretch")
-    # give people time to read it
-    time.sleep(0.5)
+    # the Upgrade tab's button only grays out, because the steps box shows progress
+    waiting = "Upgrade" if show_steps else "⏳ Upgrading..."
+    spot.button(waiting, disabled=True, width="stretch")
+    
+    # give people time to read it if steps aren't being shown
+    if not show_steps:
+        time.sleep(0.5)
 
     # ask our API to upgrade the file (POST, because it changes data)
     answer = call_api("POST", f"/files/{file_id}/upgrade")
-    
+
+    # play the steps before the button changes to Upgraded
+    if show_steps and "old_key_size" in answer.json():
+        show_upgrade_steps(answer.json())
+
     # the API only sends a time if the file was already upgraded before
     # .ok is True if it worked, and False for errors such as 404
     if not answer.ok:
@@ -148,6 +155,30 @@ def show_upgrade_button(spot, file_id, key):
     spot.button(label, disabled=True, width="stretch")
     # give back the API's answer, so each tab can decide what to do next
     return answer
+
+# shows each step of a finished upgrade, in a box that folds open and closed
+def show_upgrade_steps(result):
+    steps = [f"Opened the old RSA-{result['old_key_size']} lock", "Locked the same file key with ML-KEM",
+             "Checked the new lock opens it", "Saved to the database"]
+    # the same steps, each with a green check in front
+    checks = [f":green[:material/check:] &ensp;{step}" for step in steps]
+    # one spot for the whole box, so the finished box replaces the first one
+    spot = st.empty()
+
+    # spin each step, then check it off
+    with spot.container(key="upgrading"):
+        with st.expander("Upgrading...", expanded=True):
+            for step, check in zip(steps, checks):
+                line = st.empty()
+                with line, st.spinner(step):
+                    time.sleep(1.5)
+                line.write(check)
+
+    # draw the box again, with the message as its header
+    with spot.container(key="upgraded"):
+        with st.expander(f":green[{result['message']}]", expanded=True):
+            for check in checks:
+                st.write(check)
 
 # asks the API for the page people clicked, and gives back its rows and the page key
 def get_page(path, **filters):
@@ -277,16 +308,16 @@ if upgrade_tab.open:
         # ID BOX & UPGRADE BUTTON: side by side, lined up at the bottom
         id_column, button_column = st.columns([3, 1], vertical_alignment="bottom")
         file_id = id_column.number_input("File ID", min_value=1)
-        answer = show_upgrade_button(button_column.empty(), file_id, key="upgrade_by_id")
+        # the steps get their own spot, so they don't cover the card
+        with st.container():
+            answer = show_upgrade_button(button_column.empty(), file_id, key="upgrade_by_id", show_steps=True)
 
         # MESSAGE after an upgrade attempt
         if answer is not None and answer.ok:
             result = answer.json()
-            message = result["message"]
-            # the API only sends a time if the file was already upgraded before
+            # a new upgrade already has its message on the steps box
             if "upgraded_at" in result:
-                message += f' on {pretty_time(result['upgraded_at'])}'
-            st.success(message)
+                st.success(f"{result['message']} on {pretty_time(result['upgraded_at'])}")
 
         # DETAILS the file's card, or why there isn't one
         found = call_api("GET", f"/files/{file_id}")
