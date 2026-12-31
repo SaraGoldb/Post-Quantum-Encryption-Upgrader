@@ -47,10 +47,13 @@ h2 { font-family: "Exo 2" !important; }
 /* currentColor is the text color, so these grays work in light and dark mode */
 /* TABLE ROWS: shorter boxes, with light gray behind the column names */
 [class*="st-key-card_row_"] { padding: 0.7rem 1rem; }
-.st-key-card_row_titles { background: color-mix(in srgb, currentColor 5%, transparent); }
+[class*="st-key-card_row_titles"] { background: color-mix(in srgb, currentColor 5%, transparent); }
 
 /* BUTTONS that can't be clicked: gray, with normal text */
 .stButton button:disabled { background: color-mix(in srgb, currentColor 15%, transparent); color: inherit; }
 
 /* UPGRADE STEPS: turns the box's header green when the upgrade is done */
 .st-key-upgraded summary { background: color-mix(in srgb, #21c354 12%, transparent); }
+
+/* always leave room for the scrollbar, so the page doesn't shift */
+[data-testid="stMain"] { scrollbar-gutter: stable; }

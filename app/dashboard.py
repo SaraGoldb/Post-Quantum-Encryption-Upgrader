@@ -31,17 +31,22 @@ def call_api(method, path, params=None):
         answer = requests.request(method, f"{API_URL}{path}", params=params, timeout=30)
     # this happens when the API isn't running or takes too long
     except (requests.ConnectionError, requests.Timeout):
-        st.error("The API isn't responding. Check that `docker compose up` is running, then refresh this page.")
+        error_spot.error("The API isn't responding. Check that `docker compose up` is running, then refresh this page.")
         # stop here, so the rest of the page doesn't crash
         st.stop()
 
     # 500 and up means the API itself broke
     if answer.status_code >= 500:
-        st.error("The API had a problem. Check the terminal where it's running.")
+        error_spot.error("The API had a problem. Check the terminal where it's running.")
         st.stop()
 
     # give back the answer, so each tab can use it
     return answer
+
+# gets a list from our API, and remembers it, so switching tabs is smooth
+@st.cache_data(ttl="10m", show_spinner=False)
+def get_list(path, params=None):
+    return call_api("GET", path, params).json()
 
 # turns "2033-06-05" into "Jun 5, 2033", and adds "at 08:02 PM" if there's a time
 def pretty_time(text):
@@ -86,20 +91,20 @@ def card_row(cells, widths, key):
     return cols[-1]
 
 # draws a table from the API's rows, and returns the last column of every row
-def card_table(rows, cols):
+def card_table(rows, cols, name):
     # split the settings into a list of titles and a list of widths
     titles = [f"**{title}**" for title, width, style in cols.values()]
     widths = [width for title, width, style in cols.values()]
 
     # column names row
-    card_row(titles, widths, key="titles")
+    card_row(titles, widths, key=f"titles_{name}")
 
     # data rows
     last_cols = []
     for i, row in enumerate(rows):
         # show each field its own way; skip columns that have no data, such as the button
         cells = [style(row[field]) for field, (title, width, style) in cols.items() if field in row]
-        last_cols.append(card_row(cells, widths, key=i))
+        last_cols.append(card_row(cells, widths, key=f"{i}_{name}"))
     return last_cols
 
 # shows a card with one file's details
@@ -138,6 +143,9 @@ def show_upgrade_button(spot, file_id, key, show_steps=False):
 
     # ask our API to upgrade the file (POST, because it changes data)
     answer = call_api("POST", f"/files/{file_id}/upgrade")
+
+    # forget the saved lists, because the upgrade changed them
+    get_list.clear()
 
     # play the steps before the button changes to Upgraded
     if show_steps and "old_key_size" in answer.json():
@@ -186,7 +194,7 @@ def get_page(path, **filters):
     page_key = f"page_{path}_{filters}"
     # the page people clicked, or 1 at first
     page = st.session_state.get(page_key, 1)
-    rows = call_api("GET", path, params={"page": page, **filters}).json()
+    rows = get_list(path, {"page": page, **filters})
     return rows, page_key
 
 # shows page numbers, such as < 1 2 3 ... 52 >
@@ -219,158 +227,152 @@ with st.container(key="caption"):
     # caption is small, faded text
     st.caption("Moving a bank's files from RSA to quantum-safe ML-KEM")
 
+# API errors show here, above the tabs, so you see them from any tab
+error_spot = st.empty()
+
 # make one tab for each part of the page
 files_tab, risky_tab, upgrade_tab, progress_tab, history_tab = st.tabs(
     ["All Files", "Riskiest Files", "Upgrade", "Progress", "History"],
-    on_change="rerun",
 )
 
+# UPGRADE: any file by its id; it runs first, so the other tabs show the change
+with upgrade_tab:
+    # TITLE
+    st.header("Upgrade File by ID")
+
+    # ID BOX & UPGRADE BUTTON: side by side, lined up at the bottom
+    id_column, button_column = st.columns([3, 1], vertical_alignment="bottom")
+    file_id = id_column.number_input("File ID", min_value=1)
+    # the steps get their own spot, so they don't cover the card
+    with st.container():
+        answer = show_upgrade_button(button_column.empty(), file_id, key="upgrade_by_id", show_steps=True)
+
+    # MESSAGE after an upgrade attempt
+    if answer is not None and answer.ok:
+        result = answer.json()
+        # a new upgrade already has its message on the steps box
+        if "upgraded_at" in result:
+            st.success(f"{result['message']} on {pretty_time(result['upgraded_at'])}")
+
+    # DETAILS the file's card, or why there isn't one
+    found = call_api("GET", f"/files/{file_id}")
+    if found.ok:
+        show_file_card(found.json())
+    else:
+        st.error(found.json()["detail"])
 
 # ALL FILES: one page at a time, with filters
-if files_tab.open:
-    with files_tab:
-        # TITLE
-        st.header("All Files")
+with files_tab:
+    # TITLE
+    st.header("All Files")
 
-        # FILTERS: two boxes side by side
-        encryption_column, type_column = st.columns(2)
-        # index=None means nothing is chosen at first, so we show every file
-        encryption_type = encryption_column.selectbox("Encryption", list(Encryption), index=None, placeholder="All")
-        file_type = type_column.selectbox("File Type", list(FILE_TYPES), index=None, placeholder="All")
+    # FILTERS: two boxes side by side
+    encryption_column, type_column = st.columns(2)
+    # index=None means nothing is chosen at first, so we show every file
+    encryption_type = encryption_column.selectbox("Encryption", list(Encryption), index=None, placeholder="All")
+    file_type = type_column.selectbox("File Type", list(FILE_TYPES), index=None, placeholder="All")
 
-        # ROW DATA & PAGE KEY
-        rows, page_key = get_page("/files", encryption_type=encryption_type, file_type=file_type)
+    # ROW DATA & PAGE KEY
+    rows, page_key = get_page("/files", encryption_type=encryption_type, file_type=file_type)
 
-        # COLUMN CONFIGURATION
-        # note: Streamlit puts numbers on the right unless you tell it not to
-        date = "MMM D, YYYY"
-        date_time = date + " [at] hh:mm A"
-        cols = {
-            "id": st.column_config.NumberColumn("ID", alignment="left"),
-            "file_name": "File Name",
-            "file_type": "File Type",
-            "encryption_type": "Encryption",
-            "key_size": st.column_config.NumberColumn("Key Size", format="%d bits", alignment="left"),
-            "created_at": st.column_config.DatetimeColumn("Created", format=date_time, 
-                                                          timezone=st.context.timezone),
-            "keep_until": st.column_config.DateColumn("Keep Secret Until", format=date),
-            "upgraded_at": st.column_config.DatetimeColumn("Upgraded", format=date_time, 
-                                                           timezone=st.context.timezone, width="medium"),
-        }
+    # COLUMN CONFIGURATION
+    # note: Streamlit puts numbers on the right unless you tell it not to
+    date = "MMM D, YYYY"
+    date_time = date + " [at] hh:mm A"
+    cols = {
+        "id": st.column_config.NumberColumn("ID", alignment="left"),
+        "file_name": "File Name",
+        "file_type": "File Type",
+        "encryption_type": "Encryption",
+        "key_size": st.column_config.NumberColumn("Key Size", format="%d bits", alignment="left"),
+        "created_at": st.column_config.DatetimeColumn("Created", format=date_time, 
+                                                        timezone=st.context.timezone),
+        "keep_until": st.column_config.DateColumn("Keep Secret Until", format=date),
+        "upgraded_at": st.column_config.DatetimeColumn("Upgraded", format=date_time, 
+                                                        timezone=st.context.timezone, width="medium"),
+    }
 
-        # TABLE
-        st.dataframe(rows, hide_index=True, height="content", placeholder="n/a",
-                     column_config=cols, column_order=list(cols))
+    # TABLE
+    st.dataframe(rows, hide_index=True, height="content", placeholder="n/a",
+                    column_config=cols, column_order=list(cols))
 
-        # PAGE NUMBERS
-        show_page_numbers(rows, page_key)
+    # PAGE NUMBERS
+    show_page_numbers(rows, page_key)
 
 # RISKIEST FILES: each with an Upgrade button
-if risky_tab.open:
-    with risky_tab:
-        # TITLE
-        st.header(f'{RISKIEST_COUNT} Riskiest Files')
+with risky_tab:
+    # TITLE
+    st.header(f'{RISKIEST_COUNT} Riskiest Files')
 
-        # ROW DATA & PAGE KEY
-        rows, page_key = get_page("/riskiest-files")
+    # ROW DATA & PAGE KEY
+    rows, page_key = get_page("/riskiest-files")
 
-        # COLUMN CONFIGURATION: title, width compared to the others, how to style it
-        cols = {
-            "id": ("ID", 0.8, str),
-            "file_name": ("File Name", 2.9, str),
-            "risk_factors": ("Risk Factors", 3.7, risk_tags),
-            "risk_score": ("Score", 0.9, score_badge),
-            # .format puts the value in place of `{}` and `:,` adds commas such as 73,234
-            "customer_count": ("Customers", 1.4, "{:,}".format),
-            # the button's column; it has no data
-            "action": ("Action", 1.5, None),
-        }
+    # COLUMN CONFIGURATION: title, width compared to the others, how to style it
+    cols = {
+        "id": ("ID", 0.8, str),
+        "file_name": ("File Name", 2.9, str),
+        "risk_factors": ("Risk Factors", 3.7, risk_tags),
+        "risk_score": ("Score", 0.9, score_badge),
+        # .format puts the value in place of `{}` and `:,` adds commas such as 73,234
+        "customer_count": ("Customers", 1.4, "{:,}".format),
+        # the button's column; it has no data
+        "action": ("Action", 1.5, None),
+    }
 
-        # TABLE: put an Upgrade button in the last column of each row
-        for file, column in zip(rows, card_table(rows, cols)):
-            # .empty() makes a spot for the button, which the function can change
-            answer = show_upgrade_button(column.empty(), file["id"], key=file["id"])
-            # None means nobody clicked
-            if answer is not None:
-                # let people see that it worked, then reload the list
-                time.sleep(1)
-                st.rerun()
+    # TABLE: put an Upgrade button in the last column of each row
+    for file, column in zip(rows, card_table(rows, cols, "riskiest")):
+        # .empty() makes a spot for the button, which the function can change
+        answer = show_upgrade_button(column.empty(), file["id"], key=file["id"])
+        # None means nobody clicked
+        if answer is not None:
+            # let people see that it worked, then reload the list
+            time.sleep(1)
+            st.rerun()
 
-        # PAGE NUMBERS
-        show_page_numbers(rows, page_key)
-
-# UPGRADE: any file by its id
-if upgrade_tab.open:
-    with upgrade_tab:
-        # TITLE
-        st.header("Upgrade File by ID")
-
-        # ID BOX & UPGRADE BUTTON: side by side, lined up at the bottom
-        id_column, button_column = st.columns([3, 1], vertical_alignment="bottom")
-        file_id = id_column.number_input("File ID", min_value=1)
-        # the steps get their own spot, so they don't cover the card
-        with st.container():
-            answer = show_upgrade_button(button_column.empty(), file_id, key="upgrade_by_id", show_steps=True)
-
-        # MESSAGE after an upgrade attempt
-        if answer is not None and answer.ok:
-            result = answer.json()
-            # a new upgrade already has its message on the steps box
-            if "upgraded_at" in result:
-                st.success(f"{result['message']} on {pretty_time(result['upgraded_at'])}")
-
-        # DETAILS the file's card, or why there isn't one
-        found = call_api("GET", f"/files/{file_id}")
-        if found.ok:
-            show_file_card(found.json())
-        else:
-            st.error(found.json()["detail"])
+    # PAGE NUMBERS
+    show_page_numbers(rows, page_key)
 
 # PROGRESS: one bar for each department
-if progress_tab.open:
-    with progress_tab:
-        # TITLE
-        st.header("Upgrade Progress")
+with progress_tab:
+    # TITLE
+    st.header("Upgrade Progress")
 
-        # PROGRESS DATA
-        departments = call_api("GET", "/progress").json()
+    # PROGRESS DATA
+    departments = get_list("/progress")
 
-        # PROGRESS BAR per department
-        for department in departments:
-            name = pretty_name(department["department"])
-            percent = department["percent_upgraded"]
-            # no gap, so the text sits close to its bar
-            with st.container(gap=None):
-                # name on the left, percent on the right
-                name_column, percent_column = st.columns(2)
-                # ##### is a small header
-                # &ensp; is a spacer, to match the space after the percent
-                name_column.write(f'##### &ensp;{name}')
-                # markdown, because write can't align text to the right
-                percent_column.markdown(f'##### {percent}%', text_alignment="right")
-                # the bar goes from 0 to 1, so 19.3% is 0.193
-                st.progress(percent / 100)
+    # PROGRESS BAR per department
+    for department in departments:
+        name = pretty_name(department["department"])
+        percent = department["percent_upgraded"]
+        # no gap, so the text sits close to its bar
+        with st.container(gap=None):
+            # name on the left, percent on the right
+            name_column, percent_column = st.columns(2)
+            # ##### is a small header
+            # &ensp; is a spacer, to match the space after the percent
+            name_column.write(f'##### &ensp;{name}')
+            # markdown, because write can't align text to the right
+            percent_column.markdown(f'##### {percent}%', text_alignment="right")
+            # the bar goes from 0 to 1, so 19.3% is 0.193
+            st.progress(percent / 100)
 
 # HISTORY: the latest upgrades, newest first
-if history_tab.open:
-    with history_tab:
-        # TITLE
-        st.header("Upgrade History")
+with history_tab:
+    # TITLE
+    st.header("Upgrade History")
 
-        # ROW DATA & PAGE KEY
-        rows, page_key = get_page("/audit")
+    # ROW DATA & PAGE KEY
+    rows, page_key = get_page("/audit")
 
-        # COLUMN CONFIGURATION: title, width compared to the others, how to style it
-        cols = {
-            "file_name": ("File Name", 3, str),
-            "old_key_size": ("Upgrade", 3, ":red-badge[RSA-{}] → :green-badge[🔒 ML-KEM]".format),
-            "upgraded_at": ("Date Upgraded", 2, pretty_time),
-        }
+    # COLUMN CONFIGURATION: title, width compared to the others, how to style it
+    cols = {
+        "file_name": ("File Name", 3, str),
+        "old_key_size": ("Upgrade", 3, ":red-badge[RSA-{}] → :green-badge[🔒 ML-KEM]".format),
+        "upgraded_at": ("Date Upgraded", 2, pretty_time),
+    }
 
-        # TABLE
-        card_table(rows, cols)
+    # TABLE
+    card_table(rows, cols, "history")
 
-        # PAGE NUMBERS
-        show_page_numbers(rows, page_key)
-
-
+    # PAGE NUMBERS
+    show_page_numbers(rows, page_key)
