@@ -106,7 +106,7 @@ def upgrade_file(file_id: int):
         # don't upgrade twice
         if file["encryption_type"] == Encryption.MLKEM:
             # send the time by itself, so the web page can show it in the right time zone
-            return {"message": f'This file was already upgraded',
+            return {"message": "This file was already upgraded",
                     "upgraded_at": file["upgraded_at"]}
         
         # open the RSA lock, and lock the same key with ML-KEM

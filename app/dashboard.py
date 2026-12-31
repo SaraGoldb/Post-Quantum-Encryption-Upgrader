@@ -41,13 +41,6 @@ def call_api(method, path, params=None):
     # give back the answer, so each tab can use it
     return answer
 
-# turns a time from the API into something like "Dec 5, 2026 at 08:02 PM"
-def pretty_time(text):
-    # turn the text into a date, in the time zone of whoever is looking at the page
-    when = datetime.fromisoformat(text).astimezone(ZoneInfo(st.context.timezone))
-    # when.day is 5, while %d would be 05
-    return f"{when:%b} {when.day}, {when:%Y at %I:%M %p}"
-
 # turns "2033-06-05" into "Jun 5, 2033", and adds "at 08:02 PM" if there's a time
 def pretty_time(text):
     # turn the text into a date

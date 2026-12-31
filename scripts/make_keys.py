@@ -1,7 +1,5 @@
 """Make the bank's RSA and ML-KEM private keys and save them in the keys folder. Run once."""
 
-# lets us make folders and files
-from pathlib import Path
 # turns keys into text we can save
 from cryptography.hazmat.primitives import serialization
 # makes the RSA and ML-KEM keys
