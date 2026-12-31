@@ -31,7 +31,7 @@ def call_api(method, path, params=None):
         answer = requests.request(method, f"{API_URL}{path}", params=params, timeout=30)
     # this happens when the API isn't running or takes too long
     except (requests.ConnectionError, requests.Timeout):
-        st.error("The API isn't responding. Check that `fastapi dev app/api.py` is running, then refresh this page.")
+        st.error("The API isn't responding. Check that `docker compose up` is running, then refresh this page.")
         # stop here, so the rest of the page doesn't crash
         st.stop()
 

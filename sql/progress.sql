@@ -18,5 +18,5 @@ select department, total, upgraded,
   -- upgraded / total, as a percent with 1 decimal
   round(100.0 * upgraded / total, 1) as percent_upgraded
 from counts
--- least upgraded first
-order by percent_upgraded;
+-- least upgraded first, then by name, so ties stay in the same order
+order by percent_upgraded, department;

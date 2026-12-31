@@ -14,6 +14,8 @@ def test_upgrade_once(client, database, rsa_file):
     # upgrade through the API, like the Upgrade button does
     answer = client.post(f"/files/{file_id}/upgrade")
     assert answer.status_code == 200
+    # the page needs the old size to show the upgrade steps
+    assert answer.json()["old_key_size"] == key_size
     # read the file back from the database
     file = database.execute("select * from files where id = %s", (file_id,)).fetchone()
     assert file["encryption_type"] == "ML-KEM"
