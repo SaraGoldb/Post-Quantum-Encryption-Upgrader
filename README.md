@@ -20,7 +20,7 @@ ML-KEM is not safer because its key size is bigger. It is safer because it uses 
 | RSA-16384 | 16,384 bits | No, even though it is bigger |
 | ML-KEM-768 | 9,472 bits | Yes, as far as is known |
 
-Key sizes are only worth comparing within the same encryption type. An ML-KEM-768 public key is 768 numbers of 12 bits each, plus a 256-bit random seed: 768 x 12 + 256 = 9,472 bits ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)).
+Key sizes are only worth comparing within the same encryption type.
 
 
 ## How it works
@@ -32,6 +32,48 @@ Key sizes are only worth comparing within the same encryption type. An ML-KEM-76
 | **3. Upgrade** | Protect the file's key with ML-KEM instead of RSA | Its key is now protected by ML-KEM-768 | FastAPI, `cryptography` |
 | **4. Track** | Record when each file was upgraded, and measure progress | Upgraded on 2026-12-28 | SQL |
 
+
+## Stack
+
+- Python, `cryptography` 48 or newer
+- FastAPI
+- PostgreSQL with raw SQL
+- Docker
+- pytest
+- Streamlit for the web page
+- GitHub Actions and Docker Hub
+
+
+## Setup
+ 
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and a PostgreSQL database, such as a free [Supabase](https://supabase.com) project. Run [`schema.sql`](sql/schema.sql) and then [`seed.sql`](sql/seed.sql) in it.
+ 
+```bash
+git clone https://github.com/SaraGoldb/QuantumSafe.git     # download the code
+cd QuantumSafe                                             # open its folder
+cp .env.example .env                                       # put your database address in .env
+docker compose run --rm api python -m scripts.make_keys    # make the 5 master keys
+docker compose run --rm api python -m scripts.load_files   # load the fake files, replacing any old ones
+```
+ 
+### Run
+ 
+```bash
+docker compose up
+```
+ 
+Web page: http://localhost:8501. API: http://localhost:8000/docs. The image comes from [Docker Hub](https://hub.docker.com/r/sarasolo/quantumsafe).
+ 
+### Test
+
+The tests use their own throwaway database, so they never touch yours.
+ 
+```bash
+pip install -r requirements.txt       # install packages needed for running the tests outside of Docker
+docker compose up -d --wait test-db   # start the test database
+python -m pytest                      # run the tests
+```
+ 
 
 ## Schema
 ![Database schema](docs/schema.jpeg)
@@ -45,7 +87,7 @@ Key sizes are only worth comparing within the same encryption type. An ML-KEM-76
 
 ## Risk score
 
-Each file has risk factors, such as containing a Social Security number or biometric data. Each factor is worth 0 to 5 points, and a file's risk score is the sum of its points. The score is calculated with SQL instead of being stored, so it always stays up to date with the file's current risk factors.
+Each file has risk factors, such as containing a Social Security number or biometric data. Each factor is worth 1 to 5 points, and a file's risk score is the sum of its points. The score is calculated with SQL instead of being stored, so it always stays up to date with the file's current risk factors.
 
 | Risk factor | Points | Why |
 |---|---|---|
@@ -70,6 +112,16 @@ Ties go to the file that must stay secret the longest.
 Files that no longer need to stay secret are left out.
 
 
+## Endpoints
+ 
+- `GET /files`: list all files, 20 per page, with optional filters for encryption type and file type
+- `GET /progress`: percent of files upgraded in each department
+- `GET /riskiest-files`: the 100 files most in need of an upgrade, highest risk first, 20 per page
+- `POST /files/{id}/upgrade`: upgrade one file key from RSA to ML-KEM
+- `GET /files/{id}`: details of one file
+- `GET /audit`: upgrade history, newest first, 20 per page
+
+
 ## Folders
  
 | Folder | What is in it |
@@ -81,111 +133,9 @@ Files that no longer need to stay secret are left out.
 | `docs/` | The pictures in this README |
 
 
-## Endpoints
- 
-- `GET /files`: list all files, 20 per page, with optional filters for encryption type and file type
-- `GET /progress`: percent of files upgraded in each department
-- `GET /riskiest-files`: the 100 files most in need of an upgrade, highest risk first, 20 per page
-- `POST /files/{id}/upgrade`: upgrade one file key from RSA to ML-KEM
-- `GET /files/{id}`: details of one file
-- `GET /audit`: upgrade history, newest first, 20 per page
-
-
-## Stack
-
-- Python, `cryptography` 48 or newer
-- FastAPI
-- PostgreSQL with raw SQL
-- Docker
-- pytest
-- Streamlit for the web page
-
-
-## Progress
- 
-- [x] Try out AES, RSA and ML-KEM (`scripts/crypto_demo.py`)
-- [x] Design the database (`sql/schema.sql`)
-- [x] Add departments, file types and risk factors (`sql/seed.sql`)
-- [x] Generate 5,000 fake files (`scripts/generate_files.py`, `scripts/load_files.py`)
-- [x] Rank files by risk with SQL (`sql/rank_files.sql`)
-- [x] Track upgrade progress with SQL (`sql/progress.sql`)
-- [x] Show the riskiest files and upgrade progress through an API (`app/api.py`)
-- [x] Create the bank's 5 master keys (`scripts/make_keys.py`)
-- [x] Give every file its own AES key, locked with RSA or ML-KEM (`app/file_keys.py`)
-- [x] Switch a key from RSA to ML-KEM (`app/file_keys.py`)
-- [x] List files and upgrade them through the API (`app/api.py`)
-- [x] Web page to browse files, upgrade them and see progress (`app/dashboard.py`)
-- [x] Keep a history of every upgrade (`sql/audit.sql`)
-- [x] Run everything with Docker (`Dockerfile`, `compose.yaml`)
-- [x] Add tests
-
-
-## Running it
- 
-You need [Docker](https://docs.docker.com/get-started/get-docker/) and a PostgreSQL database. A free [Supabase](https://supabase.com) project works.
-
-1. **Get the code.** Run the commands below from the project's top folder.
-
-   ```
-   git clone https://github.com/SaraGoldb/QuantumSafe.git
-   cd QuantumSafe
-   ```
-
-2. **Create the tables:** in your database, run `sql/schema.sql`, then `sql/seed.sql`.
-
-3. **Add your database address:** create a file named `.env` with this line:
-
-   ```
-   DATABASE_URL=postgresql://user:password@host:5432/postgres
-   ```
-
-4. **Create the master keys.** You only need to do this once.
-
-   ```
-   docker compose run --rm api python -m scripts.make_keys
-   ```
-
-5. **Load 5,000 fake files.** This deletes any files already in the tables.
-
-   ```
-   docker compose run --rm api python -m scripts.load_files
-   ```
-
-6. **Start the API and the web page:**
-
-   ```
-   docker compose up --build
-   ```
-
-   Then open http://localhost:8501 for the web page, or http://localhost:8000/docs to try the API. Press Ctrl+C to stop.
-
-### Without Docker
-
-You need Python 3.12 or newer. Follow the steps above, with these changes:
-
-- After step 1, run `pip install -r requirements.txt`.
-- In steps 4 and 5, leave out `docker compose run --rm api`.
-- In step 6, run these in two terminals:
-
-  ```
-  fastapi dev app/api.py
-  python -m streamlit run app/dashboard.py --server.address localhost
-  ```
-
-To see only the encryption demo, which needs no database, run `python -m scripts.crypto_demo`.
-
-### Tests
-
-The tests use their own throwaway database, so they never touch yours. They need Docker and the master keys (step 4).
-
-```
-pip install -r requirements.txt
-docker compose up -d test-db
-python -m pytest
-```
-
 ## Limitations
 
 - Only upgrades RSA to ML-KEM. Future versions could also upgrade elliptic curve encryption to ML-KEM and digital signatures to ML-DSA, which quantum computers could break too.
 - Cannot protect copies that were stolen before the upgrade.
+- Uses fake data and test keys, so it should not protect real files as it is.
 - Private keys are kept locally for demonstration. A real system would use a key management service.

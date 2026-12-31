@@ -1,10 +1,14 @@
 # Start the API and the web page together
 
+# the image that both the API and the web page use
+x-app: &app
+  build: .
+  image: sarasolo/quantumsafe
+
 services:
   # the API
   api:
-    # build the image from our Dockerfile
-    build: .
+    <<: *app
     # give it our database address
     env_file: .env
     # share our keys folder with the container
@@ -16,7 +20,7 @@ services:
 
   # the web page
   web:
-    build: .
+    <<: *app
     # start Streamlit instead of the API
     command: python -m streamlit run app/dashboard.py
     # where the page finds the API
@@ -42,3 +46,7 @@ services:
     # PC port 5433, then the port PostgreSQL uses inside the container
     ports:
       - "127.0.0.1:5433:5432"
+    # count it as ready only once it answers
+    healthcheck:
+      test: pg_isready -h 127.0.0.1
+      interval: 1s
