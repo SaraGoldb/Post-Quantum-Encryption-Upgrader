@@ -2,8 +2,6 @@
 
 Find files protected by quantum-vulnerable RSA encryption, rank them by risk, and upgrade them to quantum-safe ML-KEM encryption.
 
-> This is a learning project that uses fake data and test keys. Do not use it to protect real data.
-
 
 ## Why
 
