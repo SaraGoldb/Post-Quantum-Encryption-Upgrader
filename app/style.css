@@ -3,38 +3,40 @@
 /* our two fonts, from Google Fonts */
 @import url("https://fonts.googleapis.com/css2?family=Exo+2:wght@700&family=Orbitron:wght@800&display=swap");
 
-/* sizes we use more than once: the space on each side of the page, and where the binary starts */
-:root { --side: clamp(1rem, 10vw - 2rem, 5rem); --binary-left: max(40vw, 28rem); }
-
-/* HEADER: Streamlit's own top bar always stays; the caption adds more purple below it, which scrolls away */
-[data-testid="stHeader"], .st-key-caption { background: linear-gradient(90deg, #ddd6fe, #bfdbfe); }
-[data-testid="stHeader"], [data-testid="stHeader"] *, .st-key-header h1, .st-key-caption, .st-key-caption * { color: #312e81 !important; }
-.st-key-header { position: fixed; top: 0.7rem; z-index: 999991; }
+/* HEADER: we color Streamlit's own top bar, then put our title and caption on it */
+[data-testid="stHeader"] { height: 6.25rem; align-items: flex-start; background: linear-gradient(90deg, #ddd6fe, #bfdbfe); }
+[data-testid="stHeader"], [data-testid="stHeader"] *, .st-key-header h1, .st-key-caption * { color: #312e81 !important; }
+.st-key-header, .st-key-caption { position: fixed; top: 0.7rem; z-index: 999991; }
 .st-key-header h1 { font: 800 1.75rem Orbitron; padding: 0; }
-
-/* the caption: as wide as the screen, starting behind the top bar (3.75rem tall) */
-.st-key-caption {
-    position: relative;
-    min-width: calc(100% + 2 * var(--side));
-    min-height: 6.25rem;
-    margin: -3.75rem calc(-1 * var(--side)) 0;
-    padding: 3.75rem var(--side) 0;
-}
+.st-key-caption { top: 3.75rem; }
 .st-key-caption * { opacity: 1; }
+[data-testid="stToolbar"] { height: 3.75rem; } /* Deploy and the menu: lined up with the title */
 
-/* the faint binary, behind both; it hides on small screens, where there's no room */
-[data-testid="stHeader"]::before, .st-key-caption::before {
+/* the faint binary; it hides on small screens, where there's no room */
+[data-testid="stHeader"]::before {
     content: var(--binary);
     position: absolute;
-    inset: 0 auto 0 var(--binary-left);
-    width: calc(100vw - var(--binary-left) - 9rem);
+    inset: 0 9rem 0 max(40%, 28rem);
     overflow: hidden;
     font: 1rem/1.25rem monospace;
     opacity: 0.2;
 }
 
-/* PAGE: less empty space on top, and a techy font for headings */
-[data-testid="stMainBlockContainer"] { padding: 2.75rem var(--side) 4rem; }
+/* SCROLLING: as the page scrolls down 2.5rem, the bar shrinks and the caption slides up under the title */
+[data-testid="stApp"] { timeline-scope: --page; }
+[data-testid="stMain"] { scroll-timeline: --page; }
+[data-testid="stHeader"], .st-key-caption { animation: linear both; animation-timeline: --page; animation-range: 0 2.5rem; }
+[data-testid="stHeader"] { animation-name: shrink; }
+.st-key-caption { animation-name: slide; }
+@keyframes shrink { to { height: 3.75rem; } }
+/* clip-path hides the part of the caption that has reached the title's row */
+@keyframes slide {
+    from { clip-path: inset(0 0 -2rem); }
+    to { clip-path: inset(2.5rem 0 -2rem); transform: translateY(-2.5rem); }
+}
+
+/* PAGE: start below the header, with a techy font for headings */
+[data-testid="stMainBlockContainer"] { padding-top: 5.25rem; }
 h2 { font-family: "Exo 2" !important; }
 
 /* FILE CARD: a bigger tag, smaller numbers, faded labels */
