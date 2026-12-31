@@ -3,13 +3,13 @@
 from datetime import datetime, timedelta, timezone
 from random import choice, randint
 # get our list of file types, with its years to keep and risk factors
-from file_types import FILE_TYPES
+from app.file_types import FILE_TYPES
 # makes the AES keys
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 # our own functions that lock an AES key
-from file_keys import lock_with_rsa, upgrade_key
+from app.file_keys import lock_with_rsa, upgrade_key
 # global variables
-from settings import Encryption, RSA_KEY_SIZES, MLKEM_KEY_SIZE, AES_KEY_BITS
+from app.settings import Encryption, RSA_KEY_SIZES, MLKEM_KEY_SIZE, AES_KEY_BITS
 
 
 def make_fake_file():
@@ -26,7 +26,7 @@ def make_fake_file():
     # a random date within the last 10 years
     now = datetime.now(timezone.utc)
     days_ago = randint(0, 365*10)
-    created_at = now - timedelta(days=days_ago)
+    created_at = now - timedelta(days=days_ago, minutes=randint(0, 24 * 60))
 
     # how many people a leak would affect depends on the file type
     fewest, most = FILE_TYPES[file_type]["customers"]
@@ -55,7 +55,7 @@ def make_fake_file():
         old_key_size = key_size
         # move the key from RSA to ML-KEM
         encrypted_key, encapsulated_secret = upgrade_key(encrypted_key, key_size)
-        encryption_type = Encryption.ML-KEM
+        encryption_type = Encryption.MLKEM
         key_size = MLKEM_KEY_SIZE
         # ML-KEM only became an official standard in August 2024, so the upgrade date 
         # shouldn't be earlier than a year ago and never earlier than the created date

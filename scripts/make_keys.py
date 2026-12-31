@@ -8,7 +8,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
 # global variable
-from settings import RSA_KEY_SIZES, KEYS_FOLDER, RSA_KEY_NAME, MLKEM_KEY_NAME
+from app.settings import RSA_KEY_SIZES, KEYS_FOLDER, RSA_KEY_NAME, MLKEM_KEY_NAME
 
 
 def save_key(private_key, name):

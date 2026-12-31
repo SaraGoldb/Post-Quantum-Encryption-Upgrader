@@ -14,14 +14,14 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 # builds the API, sends back errors such as 404, and checks values in the URL
 from fastapi import FastAPI, HTTPException, Query
-# our own function that moves a key from RSA to ML-KEM
-from file_keys import upgrade_key
 # lets us list the only values we accept
 from typing import Literal
+# our own function that moves a key from RSA to ML-KEM
+from app.file_keys import upgrade_key
 # our list of file types
-from file_types import FILE_TYPES
+from app.file_types import FILE_TYPES
 # global variables
-from settings import Encryption, PAGE_SIZE, MLKEM_KEY_SIZE, RISKIEST_COUNT
+from app.settings import Encryption, PAGE_SIZE, MLKEM_KEY_SIZE, RISKIEST_COUNT
 
 # load the settings from .env
 load_dotenv()
@@ -45,7 +45,7 @@ app = FastAPI(lifespan=lifespan)
 # runs one of our SQL files and returns every row
 def run_query(file_name, params=None):
     # read the SQL from the file
-    query = Path(file_name).read_text()
+    query = (Path("sql") / file_name).read_text()
     # borrow a connection, run the query, and return every row
     with pool.connection() as conn:
         return conn.execute(query, params).fetchall()
@@ -104,7 +104,7 @@ def upgrade_file(file_id: int):
         check_file_found(file, file_id)
 
         # don't upgrade twice
-        if file["encryption_type"] == Encryption.ML-KEM:
+        if file["encryption_type"] == Encryption.MLKEM:
             # send the time by itself, so the web page can show it in the right time zone
             return {"message": f'This file was already upgraded',
                     "upgraded_at": file["upgraded_at"]}

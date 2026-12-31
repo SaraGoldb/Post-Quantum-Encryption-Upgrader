@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric import padding
 # remembers a function's answers, so it doesn't repeat slow work
 from functools import cache
 # global variable
-from settings import RSA_KEY_SIZES, KEYS_FOLDER, RSA_KEY_NAME, MLKEM_KEY_NAME, AES_KEY_BITS
+from app.settings import RSA_KEY_SIZES, KEYS_FOLDER, RSA_KEY_NAME, MLKEM_KEY_NAME, AES_KEY_BITS
 
 # the random bytes that go in front of an ML-KEM lock
 NONCE_BYTES = 12

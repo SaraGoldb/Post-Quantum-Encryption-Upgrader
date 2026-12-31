@@ -82,82 +82,91 @@ Files that no longer need to stay secret are left out.
 - Streamlit for the web page
 
 
-## Progress
-
-- [x] Try out AES, RSA and ML-KEM (`crypto_demo.py`)
-- [x] Design the database (`schema.sql`)
-- [x] Add departments, file types and risk factors (`seed.sql`)
-- [x] Generate 5,000 fake files (`generate_files.py`, `load_files.py`)
-- [x] Rank files by risk with SQL (`rank_files.sql`)
-- [x] Track upgrade progress with SQL (`progress.sql`)
-- [x] Show the riskiest files and upgrade progress through an API (`api.py`)
-- [x] Create the bank's 5 master keys (`make_keys.py`)
-- [x] Give every file its own AES key, locked with RSA or ML-KEM (`file_keys.py`)
-- [x] Switch a key from RSA to ML-KEM (`file_keys.py`)
-- [x] List files and upgrade them through the API (`api.py`)
-- [x] Web page to browse files, upgrade them and see progress (`dashboard.py`)
-- [x] Keep a history of every upgrade (`audit.sql`)
-- [ ] Show the encryption happening on the web page
-- [ ] Add Docker and tests
+## Folders
+ 
+| Folder | What is in it |
+|---|---|
+| `app/` | The API, the web page, the key functions and the shared settings |
+| `scripts/` | One-off jobs: make the keys, load the fake files, and the encryption demo |
+| `sql/` | The tables, the seed data and the queries |
 
 
 ## Endpoints
-
-- `GET /files`: list all files, 20 per page
+ 
+- `GET /files`: list all files, 20 per page, with optional filters for encryption type and file type
 - `GET /progress`: percent of files upgraded in each department
-- `GET /riskiest-files`: files most in need of an upgrade, highest risk first (10 by default)
+- `GET /riskiest-files`: the 100 files most in need of an upgrade, highest risk first, 20 per page
 - `POST /files/{id}/upgrade`: upgrade one file key from RSA to ML-KEM
 - `GET /files/{id}`: details of one file
 - `GET /audit`: upgrade history, newest first, 20 per page
 
 
+## Progress
+ 
+- [x] Try out AES, RSA and ML-KEM (`scripts/crypto_demo.py`)
+- [x] Design the database (`sql/schema.sql`)
+- [x] Add departments, file types and risk factors (`sql/seed.sql`)
+- [x] Generate 5,000 fake files (`scripts/generate_files.py`, `scripts/load_files.py`)
+- [x] Rank files by risk with SQL (`sql/rank_files.sql`)
+- [x] Track upgrade progress with SQL (`sql/progress.sql`)
+- [x] Show the riskiest files and upgrade progress through an API (`app/api.py`)
+- [x] Create the bank's 5 master keys (`scripts/make_keys.py`)
+- [x] Give every file its own AES key, locked with RSA or ML-KEM (`app/file_keys.py`)
+- [x] Switch a key from RSA to ML-KEM (`app/file_keys.py`)
+- [x] List files and upgrade them through the API (`app/api.py`)
+- [x] Web page to browse files, upgrade them and see progress (`app/dashboard.py`)
+- [x] Keep a history of every upgrade (`sql/audit.sql`)
+- [ ] Show the encryption happening on the web page
+- [ ] Add Docker and tests
+
+
 ## Running it
-
+ 
 You need Python 3.12 or newer and a PostgreSQL database. A free [Supabase](https://supabase.com) project works.
-
-1. **Get the code and install the packages:**
-
+ 
+1. **Get the code and install the packages.** Run every command below from the project's top folder.
+ 
    ```
    git clone https://github.com/SaraGoldb/Post-Quantum-Encryption-Upgrader.git
    cd Post-Quantum-Encryption-Upgrader
    pip install -r requirements.txt
    ```
-
-2. **Create the tables:** in your database, run `schema.sql`, then `seed.sql`.
-
+ 
+2. **Create the tables:** in your database, run `sql/schema.sql`, then `sql/seed.sql`.
+ 
 3. **Add your database address:** create a file named `.env` with this line:
-
+ 
    ```
    DATABASE_URL=postgresql://user:password@host:5432/postgres
    ```
-
+ 
 4. **Create the master keys.** You only need to do this once.
-
+ 
    ```
-   python make_keys.py
+   python -m scripts.make_keys
    ```
-
+ 
 5. **Load 5,000 fake files.** This deletes any files already in the tables.
-
+ 
    ```
-   python load_files.py
+   python -m scripts.load_files
    ```
-
+ 
 6. **Start the API:**
-
+ 
    ```
-   fastapi dev api.py
+   fastapi dev app/api.py
    ```
-
+ 
    Then open http://127.0.0.1:8000/docs to try it.
-
+ 
 7. **Open the web page:** keep the API running, and in a second terminal run:
-
+ 
    ```
-   streamlit run dashboard.py --server.address localhost
+   python -m streamlit run app/dashboard.py --server.address localhost
    ```
-
-To see only the encryption demo, which needs no database, run `python crypto_demo.py`.
+ 
+To see only the encryption demo, which needs no database, run `python -m scripts.crypto_demo`.
 
 
 ## Limitations

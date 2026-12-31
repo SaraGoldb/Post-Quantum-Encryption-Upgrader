@@ -15,9 +15,9 @@ import requests
 # builds the web page
 import streamlit as st
 # our list of file types
-from file_types import FILE_TYPES
+from app.file_types import FILE_TYPES
 # global variables
-from settings import Encryption, PAGE_SIZE, RISKIEST_COUNT
+from app.settings import Encryption, PAGE_SIZE, RISKIEST_COUNT
 
 # where our API is running
 API_URL = "http://127.0.0.1:8000"
@@ -29,7 +29,7 @@ def call_api(method, path, params=None):
         answer = requests.request(method, f"{API_URL}{path}", params=params, timeout=30)
     # this happens when the API isn't running or takes too long
     except (requests.ConnectionError, requests.Timeout):
-        st.error("The API isn't responding. Check that `fastapi dev api.py` is running, then refresh this page.")
+        st.error("The API isn't responding. Check that `fastapi dev app/api.py` is running, then refresh this page.")
         # stop here, so the rest of the page doesn't crash
         st.stop()
 
@@ -140,8 +140,16 @@ def show_upgrade_button(spot, file_id, key):
 
     # ask our API to upgrade the file (POST, because it changes data)
     answer = call_api("POST", f"/files/{file_id}/upgrade")
+    
+    # the API only sends a time if the file was already upgraded before
     # .ok is True if it worked, and False for errors such as 404
-    label = "✅ Upgraded" if answer.ok else "❌ Not upgraded"
+    if not answer.ok:
+        label = "❌ Not upgraded"
+    elif "upgraded_at" in answer.json():
+        label = "ℹ️ Already upgraded"
+    else:
+        label = "✅ Upgraded"
+
     spot.button(label, disabled=True, width="stretch")
     # give back the API's answer, so each tab can decide what to do next
     return answer
@@ -169,7 +177,7 @@ title = "Post-Quantum Encryption Upgrader"
 st.set_page_config(page_title=title, layout="wide")
 
 # add our own styling to the page
-st.html(Path("style.css"))
+st.html(Path("app/style.css"))
 
 # the big title at the top
 st.title(title)

@@ -7,8 +7,8 @@ import psycopg
 # reads the .env file
 from dotenv import load_dotenv
 # our function that makes one fake file
-from generate_files import make_fake_file
-from settings import Encryption
+from scripts.generate_files import make_fake_file
+from app.settings import Encryption
 
 # how many fake files to make
 FILE_COUNT = 5000
