@@ -4,32 +4,15 @@ Find files protected by quantum-vulnerable RSA encryption, rank them by risk, an
 
 > Status: in development. This is a learning project that uses fake data and test keys. Do not use it to protect real data.
 
-## Screenshots
 
-**The riskiest files, each with an Upgrade button**
-
-![Riskiest Files page](docs/riskiest_files_tab.jpeg)
-
-**Upgrade progress in each department**
-
-![Upgrade Progress page](docs/progress_tab.jpeg)
-
+| ![Riskiest Files page](docs/riskiest_files_tab.jpeg) | ![Upgrade Progress page](docs/progress_tab.jpeg) |
+|---|---|
 
 ## Why
 
 - **A large enough quantum computer could break RSA.** Its security relies on the difficulty of factoring huge numbers, which a classical computer cannot solve in a feasible amount of time. However, Shor's algorithm solves the factoring problem quickly on a quantum computer. 
 - **ML-KEM is the replacement.** It is a NIST-standardized key encapsulation mechanism based on module lattices which has no known efficient quantum attack.
 - **Waiting is risky.** Attackers can copy encrypted data today and decrypt it later, so long-lived sensitive data should move first.
-
-
-## How it works
-
-| Step | What happens | Example | Built with |
-|---|---|---|---|
-| **1. List** | Record every file, how it is encrypted, and what private data it contains | `mortgage_48213.pdf` uses RSA and contains a Social Security number | Python, PostgreSQL |
-| **2. Rank** | Put the riskiest RSA files first | It scores 11 risk points and must stay secret until 2054, so it goes near the top | SQL |
-| **3. Upgrade** | Protect the file's key with ML-KEM instead of RSA | Its key is now protected by ML-KEM-768 | FastAPI, `cryptography` |
-| **4. Track** | Record when each file was upgraded, and measure progress | Upgraded on 2026-12-28 | SQL |
 
 
 ### Why ML-KEM is safer
@@ -43,6 +26,16 @@ ML-KEM is not safer because its key size is bigger. It is safer because it uses 
 | ML-KEM-768 | 9,472 bits | Yes, as far as is known |
 
 Key sizes are only worth comparing within the same encryption type. An ML-KEM-768 public key is 768 numbers of 12 bits each, plus a 256-bit random seed: 768 x 12 + 256 = 9,472 bits ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)).
+
+
+## How it works
+
+| Step | What happens | Example | Built with |
+|---|---|---|---|
+| **1. List** | Record every file, how it is encrypted, and what private data it contains | `mortgage_48213.pdf` uses RSA and contains a Social Security number | Python, PostgreSQL |
+| **2. Rank** | Put the riskiest RSA files first | It scores 11 risk points and must stay secret until 2054, so it goes near the top | SQL |
+| **3. Upgrade** | Protect the file's key with ML-KEM instead of RSA | Its key is now protected by ML-KEM-768 | FastAPI, `cryptography` |
+| **4. Track** | Record when each file was upgraded, and measure progress | Upgraded on 2026-12-28 | SQL |
 
 
 ## Schema
@@ -89,6 +82,7 @@ Files that no longer need to stay secret are left out.
 | `app/` | The API, the web page, the key functions and the shared settings |
 | `scripts/` | One-off jobs: make the keys, load the fake files, and the encryption demo |
 | `sql/` | The tables, the seed data and the queries |
+| `docs/` | The pictures in this README |
 
 
 ## Endpoints
