@@ -1,40 +1,51 @@
 /* Extra styling for the dashboard */
-/* rem sizes grow with the text, and currentColor is the text color, so this works in light and dark mode */
 
-/* buttons that can't be clicked: a gray background, and non-faded text */
-.stButton button:disabled {
-    /* color-mix blends two colors; 15% text color (and 85% see-through) 
-    so you get a faint gray in light mode and a faint white in dark mode. 
-    in srgb means blend them as normal screen colors. */
-    background-color: color-mix(in srgb, currentColor 15%, transparent) !important;
-    color: inherit !important;
+/* our two fonts, from Google Fonts */
+@import url("https://fonts.googleapis.com/css2?family=Exo+2:wght@700&family=Orbitron:wght@800&display=swap");
+
+/* sizes we use more than once: the space on each side of the page, and where the binary starts */
+:root { --side: clamp(1rem, 10vw - 2rem, 5rem); --binary-left: max(40vw, 28rem); }
+
+/* HEADER: Streamlit's own top bar always stays; the caption adds more purple below it, which scrolls away */
+[data-testid="stHeader"], .st-key-caption { background: linear-gradient(90deg, #ddd6fe, #bfdbfe); }
+[data-testid="stHeader"], [data-testid="stHeader"] *, .st-key-header h1, .st-key-caption, .st-key-caption * { color: #312e81 !important; }
+.st-key-header { position: fixed; top: 0.7rem; z-index: 999991; }
+.st-key-header h1 { font: 800 1.75rem Orbitron; padding: 0; }
+
+/* the caption: as wide as the screen, starting behind the top bar (3.75rem tall) */
+.st-key-caption {
+    position: relative;
+    min-width: calc(100% + 2 * var(--side));
+    min-height: 6.25rem;
+    margin: -3.75rem calc(-1 * var(--side)) 0;
+    padding: 3.75rem var(--side) 0;
+}
+.st-key-caption * { opacity: 1; }
+
+/* the faint binary, behind both; it hides on small screens, where there's no room */
+[data-testid="stHeader"]::before, .st-key-caption::before {
+    content: var(--binary);
+    position: absolute;
+    inset: 0 auto 0 var(--binary-left);
+    width: calc(100vw - var(--binary-left) - 9rem);
+    overflow: hidden;
+    font: 1rem/1.25rem monospace;
+    opacity: 0.2;
 }
 
-/* the RSA or ML-KEM tag on the file card */
-.st-key-file_card .stMarkdownBadge {
-    /* 1.25 times the normal text size, so it grows dynamically with the text */
-    font-size: 1.25rem !important;
-    /* space around the text: top and bottom, then left and right */
-    padding: 0.4rem 0.9rem !important;
-}
+/* PAGE: less empty space on top, and a techy font for headings */
+[data-testid="stMainBlockContainer"] { padding: 2.75rem var(--side) 4rem; }
+h2 { font-family: "Exo 2" !important; }
 
-/* the numbers on the file card */
-[data-testid="stMetricValue"] {
-    /* 1.375 times the normal text size */
-    font-size: 1.375rem !important;
-}
+/* FILE CARD: a bigger tag, smaller numbers, faded labels */
+.st-key-file_card .stMarkdownBadge { font-size: 1.25rem !important; padding: 0.4rem 0.9rem !important; }
+[data-testid="stMetricValue"] { font-size: 1.375rem; }
+[data-testid="stMetricLabel"] { opacity: 0.6; }
 
-/* the small labels above them: a little faded */
-[data-testid="stMetricLabel"] {
-    opacity: 0.6;
-}
+/* currentColor is the text color, so these grays work in light and dark mode */
+/* TABLE ROWS: shorter boxes, with light gray behind the column names */
+[class*="st-key-card_row_"] { padding: 0.7rem 1rem; }
+.st-key-card_row_titles { background: color-mix(in srgb, currentColor 5%, transparent); }
 
-/* each row in Riskiest Files and History: space inside the box */
-[class*="st-key-card_row_"] {
-    padding: 0.7rem 1rem !important;
-}
-
-/* the row with the column names: light gray */
-.st-key-card_row_titles {
-    background-color: color-mix(in srgb, currentColor 5%, transparent);
-}
+/* BUTTONS that can't be clicked: gray, with normal text */
+.stButton button:disabled { background: color-mix(in srgb, currentColor 15%, transparent); color: inherit; }

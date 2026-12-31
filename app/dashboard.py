@@ -167,15 +167,26 @@ def show_page_numbers(rows, key):
         # round up, so 41 rows need 3 pages
         st.pagination(ceil(total / PAGE_SIZE), key=key)
 
-# make the page wide and name the browser tab
-title = "Post-Quantum Encryption Upgrader"
-st.set_page_config(page_title=title, layout="wide")
-
 # add our own styling to the page
 st.html(Path("app/style.css"))
 
-# the big title at the top
-st.title(title)
+# make the page wide, and give the browser tab a name and icon
+title = "QuantumSafe"
+st.set_page_config(page_title=title, page_icon="🔐", layout="wide")
+
+# the title in binary, repeated to fill wide screens; :08b turns each letter into 8 bits
+binary = " ".join(f"{letter:08b}" for letter in (title * 10).encode())
+# give it to style.css as --binary
+st.html(f"<style>:root {{ --binary: '{binary}' }}</style>")
+
+# the header: the title stays when you scroll, and the subtitle scrolls away
+# each key gives that part a name, so style.css can find it
+with st.container(key="header"):
+    # anchor=False removes the link icon next to the title
+    st.title(title, anchor=False)
+with st.container(key="caption"):
+    # caption is small, faded text
+    st.caption("Moving a bank's files from RSA to quantum-safe ML-KEM")
 
 # make one tab for each part of the page
 files_tab, risky_tab, upgrade_tab, progress_tab, history_tab = st.tabs(

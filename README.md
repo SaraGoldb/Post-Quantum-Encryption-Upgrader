@@ -1,4 +1,4 @@
-# Post-Quantum Encryption Upgrader
+# QuantumSafe
 
 Find files protected by quantum-vulnerable RSA encryption, rank them by risk, and upgrade them to quantum-safe ML-KEM encryption.
 

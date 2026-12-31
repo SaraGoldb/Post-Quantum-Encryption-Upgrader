@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ app/
 COPY scripts/ scripts/
 COPY sql/ sql/
+COPY .streamlit/ .streamlit/
 
 # start the API, unless we ask for something else
 CMD ["fastapi", "run", "app/api.py"]

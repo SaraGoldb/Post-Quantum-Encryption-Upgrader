@@ -1,0 +1,9 @@
+# The colors of the web page
+
+# purple for the open tab and the progress bars
+[theme.light]
+primaryColor = "#743ed1"
+
+# a lighter purple, so it stands out on a dark background
+[theme.dark]
+primaryColor = "#a78bfa"
