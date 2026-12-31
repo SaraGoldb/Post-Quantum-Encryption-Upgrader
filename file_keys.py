@@ -4,8 +4,6 @@
 import os
 # locks and opens things with AES
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-# lets us open files
-from pathlib import Path
 # turns saved text back into a key
 from cryptography.hazmat.primitives import serialization
 # used by the padding below
@@ -15,7 +13,10 @@ from cryptography.hazmat.primitives.asymmetric import padding
 # remembers a function's answers, so it doesn't repeat slow work
 from functools import cache
 # global variable
-from settings import RSA_KEY_SIZES
+from settings import RSA_KEY_SIZES, KEYS_FOLDER, RSA_KEY_NAME, MLKEM_KEY_NAME, AES_KEY_BITS
+
+# the random bytes that go in front of an ML-KEM lock
+NONCE_BYTES = 12
 
 ##########################
 ##  Master Key Loading  ##
@@ -25,7 +26,7 @@ from settings import RSA_KEY_SIZES
 @cache
 def load_key(name):
     # get the text from the file, such as keys/rsa_2048.pem
-    pem = Path(f'keys/{name}.pem').read_bytes()
+    pem = (KEYS_FOLDER / f'{name}.pem').read_bytes()
     # turn the text back into a key
     return serialization.load_pem_private_key(pem, password=None)
 
@@ -44,7 +45,7 @@ RSA_PADDING = padding.OAEP(
 # lock an AES key with RSA; key_size is 1024, 2048, 3072 or 4096
 def lock_with_rsa(aes_key, key_size):
     # get the master key, such as "rsa_2048"
-    private_key = load_key(f'rsa_{key_size}')
+    private_key = load_key(RSA_KEY_NAME.format(key_size))
     # locking uses the public key
     public_key = private_key.public_key()
     # lock the AES key
@@ -53,7 +54,7 @@ def lock_with_rsa(aes_key, key_size):
 # open an AES key that was locked with RSA
 def open_with_rsa(encrypted_key, key_size):
     # get the same master key that locked it
-    private_key = load_key(f'rsa_{key_size}')
+    private_key = load_key(RSA_KEY_NAME.format(key_size))
     # open it with the private key
     return private_key.decrypt(encrypted_key, RSA_PADDING)
 
@@ -65,11 +66,11 @@ def open_with_rsa(encrypted_key, key_size):
 # lock an AES key with ML-KEM
 def lock_with_mlkem(aes_key):
     # get the public key of the ML-KEM master key
-    public_key = load_key("mlkem_768").public_key()
+    public_key = load_key(MLKEM_KEY_NAME).public_key()
     # make a new shared secret, plus a sealed copy of it
     shared_secret, encapsulated_secret = public_key.encapsulate()
     # lock the AES key with the shared secret
-    nonce = os.urandom(12)
+    nonce = os.urandom(NONCE_BYTES)
     locked = AESGCM(shared_secret).encrypt(nonce, aes_key, None)
     # put the nonce in front, because we need it to open the lock later
     return nonce + locked, encapsulated_secret
@@ -77,12 +78,12 @@ def lock_with_mlkem(aes_key):
 # open an AES key that was locked with ML-KEM
 def open_with_mlkem(encrypted_key, encapsulated_secret):
     # get the ML-KEM master key
-    private_key = load_key("mlkem_768")
+    private_key = load_key(MLKEM_KEY_NAME)
     # open the sealed copy to get the shared secret back
     recovered_secret = private_key.decapsulate(encapsulated_secret)
     # split the nonce from the locked key
-    nonce = encrypted_key[0:12]
-    locked = encrypted_key[12:]
+    nonce = encrypted_key[0:NONCE_BYTES]
+    locked = encrypted_key[NONCE_BYTES:]
     # open the AES key with the shared secret
     return AESGCM(recovered_secret).decrypt(nonce, locked, None)
 
@@ -103,7 +104,7 @@ def upgrade_key(encrypted_key, key_size):
 # self-check: only runs when you run this file directly
 if __name__ == "__main__":
     # make one AES key to test with
-    aes_key = AESGCM.generate_key(bit_length=256)
+    aes_key = AESGCM.generate_key(bit_length=AES_KEY_BITS)
 
     # check every RSA size
     for key_size in RSA_KEY_SIZES:

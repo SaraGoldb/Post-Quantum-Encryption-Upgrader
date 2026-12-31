@@ -45,25 +45,19 @@ rsa_private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 # get the matching public key from the private key
 rsa_public_key = rsa_private_key.public_key()
 
-# encrypt the AES key with the RSA public key
-encrypted_key = rsa_public_key.encrypt(
-    key,
-    padding.OAEP(
-        mgf=padding.MGF1(algorithm=hashes.SHA256()),
-        algorithm=hashes.SHA256(),
-        label=None
-    )
+# padding mixes in randomness; locking and opening must use the same settings
+RSA_PADDING = padding.OAEP(
+    mgf=padding.MGF1(algorithm=hashes.SHA256()),
+    algorithm=hashes.SHA256(),
+    label=None,
 )
 
+# encrypt the AES key with the RSA public key
+encrypted_key = rsa_public_key.encrypt(key, RSA_PADDING)
+
 # decrypt the AES key with the RSA private key
-decrypted_key = rsa_private_key.decrypt(
-    encrypted_key,
-    padding.OAEP(
-        mgf=padding.MGF1(algorithm=hashes.SHA256()),
-        algorithm=hashes.SHA256(),
-        label=None
-    )
-)
+decrypted_key = rsa_private_key.decrypt(encrypted_key, RSA_PADDING)
+
 print("RSA decrypted key matches the original key:", decrypted_key == key)
 
 

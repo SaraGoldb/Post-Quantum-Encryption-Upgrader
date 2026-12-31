@@ -8,6 +8,7 @@ import psycopg
 from dotenv import load_dotenv
 # our function that makes one fake file
 from generate_files import make_fake_file
+from settings import Encryption
 
 # how many fake files to make
 FILE_COUNT = 5000
@@ -70,7 +71,7 @@ with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
         # files that already use ML-KEM were upgraded in the past, so give them a history
         upgrade_rows = []
         for file_id, file in zip(file_ids, files):
-            if file["encryption_type"] == "ML-KEM":
+            if file["encryption_type"] == Encryption.MLKEM:
                 upgrade_rows.append((file_id, file["old_key_size"], file["upgraded_at"]))
         # add all the past upgrades at once
         cur.executemany(INSERT_UPGRADE, upgrade_rows)

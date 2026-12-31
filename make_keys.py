@@ -8,10 +8,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
 # global variable
-from settings import RSA_KEY_SIZES
-
-# where the keys are saved
-KEYS_FOLDER = Path("keys")
+from settings import RSA_KEY_SIZES, KEYS_FOLDER, RSA_KEY_NAME, MLKEM_KEY_NAME
 
 
 def save_key(private_key, name):
@@ -31,10 +28,10 @@ KEYS_FOLDER.mkdir()
 # make and save one RSA key of each size
 for key_size in RSA_KEY_SIZES:
     rsa_private_key = rsa.generate_private_key(public_exponent=65537, key_size=key_size)
-    save_key(rsa_private_key, f"rsa_{key_size}")
+    save_key(rsa_private_key, RSA_KEY_NAME.format(key_size))
 
 # make and save one ML-KEM key
 mlkem_private_key = MLKEM768PrivateKey.generate()
-save_key(mlkem_private_key, "mlkem_768")
+save_key(mlkem_private_key, MLKEM_KEY_NAME)
 
 print("Saved 5 keys")

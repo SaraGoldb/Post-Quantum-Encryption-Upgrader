@@ -21,7 +21,7 @@ from typing import Literal
 # our list of file types
 from file_types import FILE_TYPES
 # global variables
-from settings import PAGE_SIZE, MLKEM_KEY_SIZE
+from settings import Encryption, PAGE_SIZE, MLKEM_KEY_SIZE, RISKIEST_COUNT
 
 # load the settings from .env
 load_dotenv()
@@ -50,6 +50,21 @@ def run_query(file_name, params=None):
     with pool.connection() as conn:
         return conn.execute(query, params).fetchall()
 
+# runs a query for one page of rows; filters are any extra values the SQL needs
+def run_query_paginated(file_name, page, **filters):
+    # how many rows come before this page
+    skip = (page - 1) * PAGE_SIZE
+    return run_query(file_name, {"page_size": PAGE_SIZE, "skip": skip, **filters})
+
+# stops with a 404 if there's no file with that id
+def check_file_found(file, file_id):
+    # None and an empty list both count as not found
+    if not file:
+        raise HTTPException(
+            status_code=404,
+            detail=f"There is no file with ID {file_id}. You can find all existing files in All Files.",
+        )
+
 # run this function when someone visits /progress
 @app.get("/progress")
 def get_progress():
@@ -57,19 +72,15 @@ def get_progress():
 
 # run this function when someone visits /riskiest-files
 @app.get("/riskiest-files")
-def get_riskiest_files(limit: int = Query(10, ge=1, le=100)):
-    return run_query("rank_files.sql", {"limit": limit})
+def get_riskiest_files(page: int = Query(1, ge=1)):
+    return run_query_paginated("rank_files.sql", page, riskiest_count=RISKIEST_COUNT)
 
 # run this function when someone visits /files, such as /files?page=3
 @app.get("/files")
-def get_files(page: int = Query(1, ge=1), 
-              encryption_type: Literal["RSA", "ML-KEM"] | None = None, 
+def get_files(page: int = Query(1, ge=1), encryption_type: Encryption | None = None, 
               file_type: Literal[tuple(FILE_TYPES)] | None = None):
-    skip = (page - 1) * PAGE_SIZE
-    return run_query("list_files.sql", {"page_size": PAGE_SIZE, "skip": skip, 
-                                        "encryption_type": encryption_type,
-                                        "file_type": file_type})
-
+    return run_query_paginated("list_files.sql", page, encryption_type=encryption_type, 
+                          file_type=file_type)
 
 # run this function when someone asks for one file, such as /files/7
 @app.get("/files/{file_id}")
@@ -77,11 +88,7 @@ def get_file(file_id: int):
     files = run_query("get_file.sql", {"file_id": file_id})
 
     # explain why it won't work if there is no file with that id
-    if not files:
-        raise HTTPException(
-            status_code=404, 
-            detail=f"There is no file with ID {file_id}. You can find all existing files at All Files."
-        )
+    check_file_found(files, file_id)
 
     return files[0]
 
@@ -94,14 +101,10 @@ def upgrade_file(file_id: int):
         file = conn.execute(query, (file_id,)).fetchone()
 
         # stop if there is no file with that id
-        if file is None:
-            raise HTTPException(
-                status_code=404, 
-                detail=f"There is no file with ID {file_id}. You can find all existing files in All Files."
-            )
+        check_file_found(file, file_id)
 
         # don't upgrade twice
-        if file["encryption_type"] == "ML-KEM":
+        if file["encryption_type"] == Encryption.ML-KEM:
             # send the time by itself, so the web page can show it in the right time zone
             return {"message": f'This file was already upgraded',
                     "upgraded_at": file["upgraded_at"]}
@@ -127,5 +130,4 @@ def upgrade_file(file_id: int):
 # run this function when someone visits /audit, such as /audit?page=2
 @app.get("/audit")
 def get_audit(page: int = Query(1, ge=1)):
-    skip = (page - 1) * PAGE_SIZE
-    return run_query("audit.sql", {"page_size": PAGE_SIZE, "skip": skip})
+    return run_query_paginated("audit.sql", page)

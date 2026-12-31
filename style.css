@@ -1,37 +1,40 @@
 /* Extra styling for the dashboard */
+/* rem sizes grow with the text, and currentColor is the text color, so this works in light and dark mode */
 
-/* buttons that can't be clicked, and the text inside them */
-button:disabled, button:disabled * {
-    /* gray background */
-    background-color: #e0e0e0 !important;
-    /* dark text */
-    color: #222222 !important;
+/* buttons that can't be clicked: a gray background, and non-faded text */
+.stButton button:disabled {
+    /* color-mix blends two colors; 15% text color (and 85% see-through) 
+    so you get a faint gray in light mode and a faint white in dark mode. 
+    in srgb means blend them as normal screen colors. */
+    background-color: color-mix(in srgb, currentColor 15%, transparent) !important;
+    color: inherit !important;
 }
 
-/* the RSA and ML-KEM tags on the file card; other tags stay small */
+/* the RSA or ML-KEM tag on the file card */
 .st-key-file_card .stMarkdownBadge {
-    /* bigger text */
-    font-size: 20px !important;
-    /* space around the text: 6px top and bottom, 14px left and right */
-    padding: 6px 14px !important;
-}
-
-/* the tags in the other tabs */
-.stMarkdownBadge {
-    font-size: 15px !important;
+    /* 1.25 times the normal text size, so it grows dynamically with the text */
+    font-size: 1.25rem !important;
+    /* space around the text: top and bottom, then left and right */
+    padding: 0.4rem 0.9rem !important;
 }
 
 /* the numbers on the file card */
 [data-testid="stMetricValue"] {
-    font-size: 22px !important;
+    /* 1.375 times the normal text size */
+    font-size: 1.375rem !important;
 }
 
-/* the small labels above them */
+/* the small labels above them: a little faded */
 [data-testid="stMetricLabel"] {
-    color: #777777 !important;
+    opacity: 0.6;
 }
 
-/* make the page wider, so the whole table fits */
-.stMainBlockContainer {
-    max-width: 1100px !important;
+/* each row in Riskiest Files and History: space inside the box */
+[class*="st-key-card_row_"] {
+    padding: 0.7rem 1rem !important;
+}
+
+/* the row with the column names: light gray */
+.st-key-card_row_titles {
+    background-color: color-mix(in srgb, currentColor 5%, transparent);
 }

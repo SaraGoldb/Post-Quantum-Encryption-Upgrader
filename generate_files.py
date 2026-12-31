@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 # our own functions that lock an AES key
 from file_keys import lock_with_rsa, upgrade_key
 # global variables
-from settings import RSA_KEY_SIZES, MLKEM_KEY_SIZE
+from settings import Encryption, RSA_KEY_SIZES, MLKEM_KEY_SIZE, AES_KEY_BITS
 
 
 def make_fake_file():
@@ -37,11 +37,11 @@ def make_fake_file():
     years = FILE_TYPES[file_type]['years']
     keep_until = created_at + timedelta(days=365*years)
 
-    # every file gets its own AES key; 256 bits is the quantum-safe size.
-    aes_key = AESGCM.generate_key(bit_length=256)
+    # every file gets its own AES key
+    aes_key = AESGCM.generate_key(bit_length=AES_KEY_BITS)
 
     # every file starts out locked with RSA
-    encryption_type = "RSA"
+    encryption_type = Encryption.RSA
     key_size = choice(RSA_KEY_SIZES)
     encrypted_key = lock_with_rsa(aes_key, key_size)
     # these stay empty until the file is upgraded
@@ -55,7 +55,7 @@ def make_fake_file():
         old_key_size = key_size
         # move the key from RSA to ML-KEM
         encrypted_key, encapsulated_secret = upgrade_key(encrypted_key, key_size)
-        encryption_type = "ML-KEM"
+        encryption_type = Encryption.ML-KEM
         key_size = MLKEM_KEY_SIZE
         # ML-KEM only became an official standard in August 2024, so the upgrade date 
         # shouldn't be earlier than a year ago and never earlier than the created date
