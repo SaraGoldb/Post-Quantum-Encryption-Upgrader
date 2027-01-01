@@ -45,6 +45,7 @@ Key sizes are only worth comparing within the same encryption type.
 - pytest
 - Streamlit for the web page
 - GitHub Actions and Docker Hub
+- Render for deployment
 
 
 ## Setup
